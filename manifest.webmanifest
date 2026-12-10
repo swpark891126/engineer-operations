@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "Engineer Desk · 엔지니어 운영",
-  "short_name": "Engineer Desk",
+  "name": "Power Desk · 현장 운영",
+  "short_name": "Power Desk",
   "description": "엔지니어 일정과 운영 업무를 하나의 공간에서",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#0f172a",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "icon-192.png",

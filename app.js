@@ -16,8 +16,8 @@ for(const [ko,en] of Object.entries({
 Object.entries({"공지사항":"Notices","공지 작성":"Create notice","공지사항 목록":"Notice directory","직원에게 공유할 공지사항을 등록하고 게시 기간과 대상을 관리합니다.":"Create staff announcements and manage audiences and posting dates.","게시 대상":"Audience","게시 시작일":"Start date","게시 종료일":"End date","게시 상태":"Publication status","공지 제목":"Notice title","공지 내용":"Notice details","중요 공지로 표시":"Pin this notice","게시":"Published","임시저장":"Draft","전체":"All staff","대상: ":"Audience: ","게시 기간: ":"Posting period: ","종료일 없음":"No end date","작성자: ":"Author: ","표시할 공지사항이 없습니다.":"No notices to display.","게시 종료일은 시작일 이후여야 합니다.":"The end date must be on or after the start date.","12월 정기 점검 일정 안내":"December routine inspection schedule","12월 정기 점검 일정을 확인하고 담당 엔지니어는 방문 전 고객과 시간을 조율해 주세요.":"Review the December inspection schedule. Assigned engineers should confirm visit times with customers in advance.","주간 고객 방문 보고서":"Weekly customer visit report","출장 일정 및 비용 검토":"Review trip schedule and expenses","서비스 계약 자료 정리":"Organize service contract records","기준 주간 시간":"Base weekly capacity","근태 차감 시간":"Attendance deduction","근태 반영 가용 시간":"Attendance-adjusted capacity","직원별 가용 시간과 부하율":"Staff capacity and utilization","현장 점검 항목과 사진 첨부 기준 검토":"Review field inspection items and photo attachment standards","사무직과 엔지니어의 주간 일정 확정 시간 조정":"Adjust the weekly schedule confirmation time for office staff and engineers","회사 전화, 휴대전화, 팩스 필드 분리":"Separate office phone, mobile, and fax fields","엔지니어 주간 대시보드":"Weekly staff dashboard","활성 직원":"Active staff","배정 ":"Booked ","기준 ":"Base ","근태 차감 ":"Attendance deduction ","중요":"Pinned","일정 없음":"No schedule","이름 (한국어)":"Name (Korean)","부하율 · 가용 시간/일":"Utilization · available hours/day","직원":"Staff","게시 기간":"Posting period","작성자":"Author","게시":"Published","임시 저장":"Draft","12월 정기 점검":"December routine inspection"}).forEach(([ko,en])=>enText.set(ko,en));
 function applyLanguage() {
   document.documentElement.lang=language;
-  document.title=(language==="en"?enText.get(titles[page])||titles[page]:titles[page])+" | Engineer Desk";
-  const brand=document.querySelector(".brand strong");if(brand)brand.textContent="Engineer Desk";
+  document.title=(language==="en"?enText.get(titles[page])||titles[page]:titles[page])+" | Power Desk";
+  const brand=document.querySelector(".brand strong");if(brand)brand.textContent="Power Desk";
   const nav=document.querySelector(".nav");if(nav)nav.setAttribute("aria-label",language==="en"?"Workspace":"업무 화면");
   const picker=document.querySelector("#language-select"); if(picker) picker.value=language;
   document.querySelectorAll("[data-page]").forEach(tab=>{const label=titles[tab.dataset.page]; const labelNode=tab.querySelector("span"); if(label&&labelNode) labelNode.textContent=language==="en"?enText.get(label)||label:label;});
@@ -102,44 +102,7 @@ function shortDay(date) {return Number(date.slice(5,7)) + "/" + Number(date.slic
 function h(value) {
   return String(value ?? "").replace(/[&<>"']/g, mark => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[mark]);
 }
-function seed() {
-  return {
-    slots:slotSamples.map(([person, day, time, hours, name, type], index) => {
-      const category = index===0?"계약":index===2?"AS":type==="고객 방문"?"Before Service":type;
-      const sampleSite=index===0?{site:"서울 · 샘플 현장",latitude:37.5665,longitude:126.978,projectName:"설비 정기 점검 프로젝트"}
-        :person==="e5"&&day===4?{site:"인천 · 샘플 공장",latitude:37.4563,longitude:126.7052}
-        :person==="e4"&&day===4?{site:"수원 · 샘플 공장",latitude:37.2636,longitude:127.0286}:{site:""};
-      return {id:"s"+index,person,date:addDays(sampleWeek,day),time,hours,name,type:category,...sampleSite,salesperson:category==="계약"?"한유진":"",contractCode:category==="계약"?"CT-0001":""};
-    }).concat([
-      {id:"so1",person:"o1",date:sampleWeek,time:"09:00",hours:5,name:"주간 고객 방문 보고서",type:"내부 업무",site:"",salesperson:"",contractCode:""},
-      {id:"so2",person:"o2",date:addDays(sampleWeek,1),time:"09:00",hours:6,name:"출장 일정 및 비용 검토",type:"내부 업무",site:"",salesperson:"",contractCode:""},
-      {id:"so3",person:"o3",date:addDays(sampleWeek,2),time:"09:00",hours:4,name:"서비스 계약 자료 정리",type:"내부 업무",site:"",salesperson:"",contractCode:""}
-    ]),
-    contacts:[
-      {id:"c1",name:"오수현",company:"다온정밀",job:"설비팀장",email:"soohyun.oh@example.com",phone:"031-555-0142",website:"https://example.com"},
-      {id:"c2",name:"문재희",company:"세원플랜트",job:"기술 매니저",email:"jaehee.moon@example.com",phone:"052-555-0130"},
-      {id:"c3",name:"백유진",company:"온빛테크",job:"구매 담당",email:"yujin.baek@example.com",phone:"042-555-0127"}
-    ].map(withEnglishName),
-    changes:[
-      {id:"m1",name:"현장 점검표 개정",email:"office1@example.com",due:"2026-12-09",status:"진행 중",notes:"현장 점검 항목과 사진 첨부 기준 검토"},
-      {id:"m2",name:"주간 배정 회의 일정 조정",email:"office2@example.com",due:"2026-12-11",status:"진행 중",notes:"사무직과 엔지니어의 주간 일정 확정 시간 조정"},
-      {id:"m3",name:"고객 연락처 필드 정리",email:"office3@example.com",due:"2026-12-11",status:"완료",notes:"회사 전화, 휴대전화, 팩스 필드 분리"}
-    ],
-    notices:[{id:"n1",title:"12월 정기 점검 일정 안내",body:"12월 정기 점검 일정을 확인하고 담당 엔지니어는 방문 전 고객과 시간을 조율해 주세요.",audience:"전체",startDate:"2026-12-01",endDate:"",status:"게시",pinned:true,author:"운영 관리자"}],
-    accounts:[
-      {id:"a1",name:"박지원",email:"office1@example.com",role:"office"},{id:"a2",name:"임소라",email:"office2@example.com",role:"office"},
-      {id:"a3",name:"조하늘",email:"office3@example.com",role:"office"},
-      ...seedPeople.map((person,index)=>({id:person.id,name:person.name,nameKo:person.nameKo,nameEn:person.nameEn,email:"engineer"+(index+1)+"@example.com",role:"engineer"})),
-      {id:"a0",name:"운영 관리자",email:"admin@example.com",role:"admin"}
-    ].map(withEnglishName),
-    people:[...seedPeople.map(person=>({...person,status:"활성",engineer:"예"})),
-      {id:"o1",name:"박지원",nameKo:"박지원",nameEn:"Jiwon Park",capacity:40,status:"활성",engineer:"아니요",accountId:"a1"},
-      {id:"o2",name:"임소라",nameKo:"임소라",nameEn:"Sora Lim",capacity:40,status:"활성",engineer:"아니요",accountId:"a2"},
-      {id:"o3",name:"조하늘",nameKo:"조하늘",nameEn:"Haneul Jo",capacity:40,status:"활성",engineer:"아니요",accountId:"a3"}],
-    absences:[{id:"leave-demo",person:"e2",date:addDays(sampleWeek,2),type:"휴가",hours:8,notes:""}],
-    screenAccess:Object.fromEntries(screenRoles.map(key=>[key,Object.fromEntries(managedPages.map(screen=>[screen,true]))])),log:[],schemaVersion:2
-  };
-}
+function seed() {return window.EngineerDeskData.defaults();}
 function load() {
   try {
     const raw = localStorage.getItem(storageKey);
@@ -150,7 +113,7 @@ function load() {
       const migrateNames=(rows,fallback)=>rows.map(row=>{const base=fallback.find(item=>item.id===row.id);return {...row,nameKo:row.nameKo||base?.nameKo||row.name,nameEn:row.nameEn&&row.nameEn!==row.name?row.nameEn:base?.nameEn||row.nameEn||row.name};});
       const oldPeople=saved.people||defaults.people,people=needsStaffMigration?[...oldPeople,...defaults.people.filter(person=>person.id.startsWith("o")&&!oldPeople.some(row=>row.id===person.id))]:oldPeople;
       const oldSlots=saved.slots||defaults.slots,slots=needsStaffMigration?[...oldSlots,...defaults.slots.filter(slot=>slot.id.startsWith("so")&&!oldSlots.some(row=>row.id===slot.id))]:oldSlots;
-      const migrated={...defaults,...saved,schemaVersion:2,slots,people:migrateNames(people,defaults.people),accounts:migrateNames(saved.accounts||defaults.accounts,defaults.accounts),contacts:migrateNames(saved.contacts||defaults.contacts,defaults.contacts)};
+      const migrated={...defaults,...saved,schemaVersion:3,slots,people:migrateNames(people,defaults.people),accounts:migrateNames(saved.accounts||defaults.accounts,defaults.accounts),contacts:migrateNames(saved.contacts||defaults.contacts,defaults.contacts)};
       return {...migrated,screenAccess:Object.fromEntries(screenRoles.map(key=>[
         key,{...defaults.screenAccess[key],...saved.screenAccess?.[key]}
       ]))};
@@ -1236,6 +1199,7 @@ let fieldMapPerson="";
 let fieldMapMode="week",fieldMapRange,fieldMapAnchor="";
 let fieldMapScale="regional";
 let fieldMapSample=false,fieldMapSavedFilters;
+let fieldMapSource="scheduled";
 let disposeFieldMap,disposePickerMap;
 
 const gulfSampleWeek="2026-12-07";
@@ -1488,13 +1452,23 @@ function fieldMap() {
     return;
   }
   const {start,end}=fieldMapRange||presetFieldMapRange(fieldMapMode,selectedDate);
-  const people=fieldMapSample?gulfSampleEngineers:state.people.filter(person=>person.engineer==="예");
+  const people=fieldMapSample?gulfSampleEngineers:state.people.filter(person=>fieldMapSource==='reported'||person.engineer==="예");
   const engineers=new Map(people.map(person=>[person.id,personName(person)]));
-  const matches=engineerMapSlots({start,end},engineers,fieldMapPerson,fieldMapSample?gulfSampleSlots():state.slots);
+  const sourceSlots=fieldMapSource==='reported'?(state.fieldReports||[]).map(report=>{
+    const timestamp=new Date(report.location?.capturedAt||report.submittedAt);
+    const registeredDate=report.location?.capturedDate||(Number.isFinite(timestamp.getTime())?[timestamp.getFullYear(),String(timestamp.getMonth()+1).padStart(2,'0'),String(timestamp.getDate()).padStart(2,'0')].join('-'):report.date);
+    return {...report,date:registeredDate,endDate:registeredDate,time:report.location?.captureTime||report.time||'',latitude:report.location?.latitude??null,longitude:report.location?.longitude??null,mapLabel:report.site||report.name,registeredLocation:report.location,reportSubmittedAt:report.submittedAt};
+  }):fieldMapSample?gulfSampleSlots():state.slots;
+  let matches=engineerMapSlots({start,end},engineers,fieldMapPerson,sourceSlots);
+  if(fieldMapSource==='reported'){const recent=new Map();for(const report of matches){const previous=recent.get(report.person);if(!previous||(report.registeredLocation?.capturedAt||report.reportSubmittedAt||'')>(previous.registeredLocation?.capturedAt||previous.reportSubmittedAt||''))recent.set(report.person,report);}matches=[...recent.values()].sort((a,b)=>personName(state.people.find(p=>p.id===a.person)).localeCompare(personName(state.people.find(p=>p.id===b.person))));}
+
   const groups=new Map();
   let missing=0;
   const rows=matches.map(slot=>{
     const point=coordinates(slot.latitude,slot.longitude);
+    const capture=slot.registeredLocation;
+    const captureLabel=fieldMapSource==='reported'?new Date(capture?.capturedAt||slot.reportSubmittedAt).toLocaleString(language==='en'?'en-US':'ko-KR'):'';
+    const accuracyLabel=capture&&Number.isFinite(Number(capture.accuracy))?Math.round(Number(capture.accuracy))+'m':'—';
     const name=engineers.get(slot.person);
     const period=dateRangeLabel(slot.date,slotEnd(slot));
     const type=slot.type==="Before Service"?"BS":slot.type;
@@ -1510,11 +1484,13 @@ function fieldMap() {
       const group=groups.get(key);
       siteIndex=String(group.index);
       group.entries.push('<strong>'+h(factory)+'</strong><br>'
-        +[name,period,type,projectCode,projectName,mapText("압축기 "+count+"대","Compressors: "+count)].map(h).join(" · "));
+        +[name,period,type,projectCode,projectName,mapText("압축기 "+count+"대","Compressors: "+count)].map(h).join(" · ")
+        +(fieldMapSource==='reported'?'<br>'+h(slot.name||'')+'<br>'+h(mapText('위치 등록 시각: ','Location captured: ')+captureLabel+' · '+mapText('정확도 약 ','Accuracy about ')+accuracyLabel):''));
       factoryCell='<button type="button" class="field-map-focus" data-map-pin="'+group.index+'" aria-pressed="false">'+h(factory)+'</button>';
     }else missing++;
     return '<tr data-site-row="'+siteIndex+'"><td>'+h(name)+'</td><td>'+h(period)+'</td><td>'+h(type||"—")+'</td><td>'+factoryCell+'</td>'
-      +'<td>'+h(projectCode)+'</td><td>'+h(projectName)+'</td><td>'+h(count)+'</td></tr>';
+      +'<td>'+h(projectCode)+'</td><td>'+h(projectName)+'</td><td>'+h(count)+'</td>'
+      +(fieldMapSource==='reported'?'<td>'+h(captureLabel)+'</td><td>'+h(accuracyLabel)+'</td><td><button type="button" data-report-detail="'+h(slot.id)+'">'+mapText('상세','Details')+'</button></td>':'')+'</tr>';
   }).join("");
   const points=[...groups.values()].map(group=>({...group,html:group.entries.join("<hr>")+"<br>"
     +h(group.point.lat.toFixed(6)+", "+group.point.lng.toFixed(6))}));
@@ -1523,13 +1499,14 @@ function fieldMap() {
   const scaleButtons=[["regional",mapText("중동 전체","Regional overview")],["gulf",mapText("걸프 확대","Gulf detail")]]
     .map(([scale,label])=>'<button type="button" data-map-scale="'+scale+'" aria-pressed="'+(fieldMapScale===scale)+'">'+label+'</button>').join("");
   const demoButton=fieldMapSample?mapText("실제 일정 보기","View scheduled sites"):mapText("중동 샘플 보기","View Middle East samples");
-  const description=fieldMapSample
-    ?mapText("샘플 데이터 · UAE 아부다비 토후국 3개 도시와 사우디아라비아 3개 도시의 가상 방문 일정입니다.",
-      "Sample data · Fictional visits in three cities in Abu Dhabi Emirate, UAE, and three cities in Saudi Arabia.")
-    :mapText("선택한 기간의 엔지니어 방문 예정 현장입니다.","Engineers’ scheduled sites for the selected period.");
-  screen.innerHTML=heading(title,description,btn(demoButton,"map-sample",fieldMapSample?"":"primary"))
+  const description=fieldMapSource==='reported'
+    ?mapText('선택 기간 내 등록자별 최근 등록 위치입니다. 위치는 등록 시 1회 수집하며 실시간 위치가 아닙니다.','Latest registration per staff member within the selected period. Captured once, not live tracking.')
+    :fieldMapSample?mapText('샘플 데이터 · UAE와 사우디아라비아의 가상 방문 일정입니다.','Sample data · Fictional visits in UAE and Saudi Arabia.'):mapText('선택한 기간의 엔지니어 방문 예정 현장입니다.','Engineers’ scheduled sites for the selected period.');
+  const sourceButtons='<div class="view-toggle" role="group" aria-label="'+mapText('표시 위치','Location source')+'">'+[['scheduled',mapText('예정 현장','Scheduled sites')],['reported',mapText('등록 위치','Reported locations')]].map(([value,label])=>'<button type="button" data-map-source="'+value+'" aria-pressed="'+(fieldMapSource===value)+'">'+label+'</button>').join('')+'</div>';
+  screen.innerHTML=heading(title,description,(fieldMapSource==='scheduled'?btn(demoButton,"map-sample",fieldMapSample?"":"primary"):"")+'<a class="mobile-link" href="./mobile.html">'+mapText('모바일 현장 등록','Mobile field registration')+'</a>')
+    +'<div class="map-source-toolbar">'+sourceButtons+'</div>'
     +'<div class="panel"><div class="field-map-toolbar">'
-    +selectField("mapPerson",mapText("엔지니어","Engineer"),[["",mapText("모든 엔지니어","All engineers")],...engineers],fieldMapPerson)
+    +selectField("mapPerson",fieldMapSource==='reported'?mapText("등록자","Registrant"):mapText("엔지니어","Engineer"),[["",fieldMapSource==='reported'?mapText("모든 등록자","All registrants"):mapText("모든 엔지니어","All engineers")],...engineers],fieldMapPerson)
     +'<div class="field-map-period">'
     +field("mapStart",mapText("시작일","Start date"),start,"date","required")
     +field("mapEnd",mapText("완료일","End date"),end,"date","required")
@@ -1537,15 +1514,15 @@ function fieldMap() {
     +'</div>'
     +(points.every(({point})=>pointInGulf(point))?'<div class="field-map-scale"><div class="view-toggle" role="group" aria-label="'+mapText("지도 범위","Map extent")+'">'+scaleButtons+'</div></div>':"")
     +'<div id="engineer-site-map" class="site-map"></div><p id="field-map-status" class="muted site-map-status" role="status"></p>'
-    +'<p class="footnote">'+mapText("현장 "+points.length+"곳 · 일정 "+matches.length+"건",
-      "Sites: "+points.length+" · Visits: "+matches.length)
+    +'<p class="footnote">'+(fieldMapSource==='reported'?mapText('등록 위치 '+points.length+'곳 · 최근 등록 '+matches.length+'건','Reported locations: '+points.length+' · Latest registrations: '+matches.length):mapText("현장 "+points.length+"곳 · 일정 "+matches.length+"건",
+      "Sites: "+points.length+" · Visits: "+matches.length))
     +(missing?" · "+mapText("위치 미등록 일정 "+missing+"건","Schedules without a pin: "+missing):"")
     +(fieldMapSample?' · '+mapText("도시 좌표","City coordinates")+' <a class="site-map-link" href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a>':"")+'</p></div>'
     +'<div class="panel field-map-results"><div class="toolbar"><span id="site-selection-status" role="status"></span>'
     +'<button id="clear-site-selection" class="hide" type="button">'+mapText("선택 해제","Clear selection")+'</button></div>'
-    +table([mapText("엔지니어","Engineer"),mapText("기간","Period"),mapText("구분","Type"),
+    +table([fieldMapSource==='reported'?mapText("등록자","Registrant"):mapText("엔지니어","Engineer"),fieldMapSource==='reported'?mapText("기록일","Capture date"):mapText("기간","Period"),mapText("구분","Type"),
       mapText("공장 이름","Factory name"),mapText("프로젝트 코드","Project code"),mapText("프로젝트 이름","Project name"),
-      mapText("압축기 대수","Compressor count")],rows)+'</div>';
+      mapText("압축기 대수","Compressor count")].concat(fieldMapSource==='reported'?[mapText('등록 시각','Captured at'),mapText('정확도','Accuracy'),mapText('상세','Details')]:[]),rows)+'</div>';
   const host=screen.querySelector("#engineer-site-map");
   const siteRows=screen.querySelectorAll("[data-site-row]");
   const siteButtons=screen.querySelectorAll("[data-map-pin]");
@@ -1582,7 +1559,8 @@ function fieldMap() {
     if(active) disposeFieldMap.select(Number(active.dataset.mapPin));
     screen.querySelector('[data-map-scale="'+scale+'"]')?.focus();
   }));
-  screen.querySelector('[data-action="map-sample"]').addEventListener("click",()=>{
+  screen.querySelectorAll('[data-map-source]').forEach(button=>button.addEventListener('click',()=>{fieldMapSource=button.dataset.mapSource;fieldMapSample=false;fieldMapAnchor=today();fieldMapRange=presetFieldMapRange(fieldMapMode==='custom'?'week':fieldMapMode,today());if(fieldMapMode==='custom')fieldMapMode='week';render();}));
+  screen.querySelector('[data-action="map-sample"]')?.addEventListener("click",()=>{
     if(fieldMapSample) {
       ({mode:fieldMapMode,range:fieldMapRange,anchor:fieldMapAnchor,person:fieldMapPerson}=fieldMapSavedFilters);
     }else {
@@ -1914,7 +1892,7 @@ editor.addEventListener("submit",event=>{
   save(); editor.close(); render(); toast("미리보기에 저장했습니다.");
 });
 
-// Engineer Desk interface, dashboard, backup and installable web app.
+// Power Desk interface, dashboard, backup and installable web app.
 const icons={"home":"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z","calendar":"M4 5h16v16H4z M7 3v4 M17 3v4 M4 10h16 M8 14h2 M14 14h2 M8 18h2","notice":"M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5","map":"M12 21s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12z M12 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6","users":"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M17 4a4 4 0 0 1 0 7 M22 21v-2a4 4 0 0 0-3-3.87","clock":"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l3 2","changes":"M4 7h14l-3-3 M20 17H6l3 3 M20 7v5 M4 17v-5","shield":"M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M8 12l3 3 5-6","search":"M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6","arrow":"M5 12h14 M14 7l5 5-5 5","help":"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4 M12 17h.01","download":"M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5","upload":"M12 15V3 M7 8l5-5 5 5 M4 16v5h16v-5","menu":"M4 6h16 M4 12h16 M4 18h16"};
 function icon(name){return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(icons[name]||icons.home)+'"/></svg>';}
 function ui(ko,en){return language==='en'?en:ko;}
@@ -1936,23 +1914,29 @@ function dashboard(){
 }
 function translateAppShell(){
   document.querySelector('.workspace-label').childNodes[1].nodeValue=ui('엔지니어 운영팀 ','Operations team ');
-  document.querySelector('.brand small').textContent=ui('엔지니어 운영','Engineer operations');
+  document.querySelector('.brand small').textContent=ui('현장 운영 시스템','Field operations');document.querySelector('.mobile-nav-link span').textContent=ui('모바일 현장 등록','Mobile field registration');
   document.querySelectorAll('.nav-label').forEach((el,i)=>el.textContent=ui(['업무 현황','운영 관리','관리'][i],['Workspace','Operations','Administration'][i]));
   document.querySelector('.quick-search span').textContent=ui('화면 빠른 이동','Quick navigation');document.querySelector('.quick-search').setAttribute('aria-label',ui('화면 빠른 이동','Quick navigation'));
   document.querySelector('.top-actions [data-app-action="backup"]').setAttribute('aria-label',ui('데이터 백업','Export backup'));document.querySelector('.top-actions [data-app-action="help"]').setAttribute('aria-label',ui('시스템 안내','System guide'));
 }
-function updateAppChrome(){document.querySelector('#breadcrumb').textContent=titles[page]||ui('접근 해제','Access disabled');document.querySelector('#notice-count').textContent=state.notices.filter(n=>n.status==='게시').length;document.title=(titles[page]||'Engineer Desk')+' | Engineer Desk';}
+function updateAppChrome(){document.querySelector('#breadcrumb').textContent=titles[page]||ui('접근 해제','Access disabled');document.querySelector('#notice-count').textContent=state.notices.filter(n=>n.status==='게시').length;document.title=(titles[page]||'Power Desk')+' | Power Desk';}
 function showAppDialog(title,body){const d=document.querySelector('#app-dialog');d.innerHTML='<div class="dialog-head"><h2 id="app-dialog-title">'+title+'</h2><button data-app-action="close-dialog" aria-label="'+ui('닫기','Close')+'">×</button></div>'+body;d.showModal();}
-function appHelp(){showAppDialog(ui('Engineer Desk 웹앱 안내','About Engineer Desk'),'<p class="help-intro">'+ui('엔지니어와 사무직의 업무 정보를 관리하는 시스템입니다.','An operations workspace for engineers and office staff.')+'</p><div class="help-block"><strong>'+ui('주요 기능','Available in this version')+'</strong><p>'+ui('일정 등록·수정, 주간·월간 달력, 근태 반영 부하율, 공지, 지도 좌표, 명함 OCR, 연락처, 변화관리와 권한 관리 화면을 사용할 수 있습니다.','Schedules, calendars, utilization, leave, notices, site coordinates, card OCR, contacts, change management and role previews.')+'</p></div><div class="help-block warning"><strong>'+ui('실제 운영 전 알아두세요','Before production use')+'</strong><p>'+ui('데이터는 이 브라우저의 localStorage에 저장됩니다. 다른 사용자·기기와 공유되지 않습니다. 권한 관리 화면은 실제 사용자 인증이나 서버 보안을 제공하지 않습니다. 실제 회사 정보나 개인정보는 입력하지 마세요. 자동 메일은 발송되지 않으며 초안·파일 생성까지만 지원합니다.','Data stays in this browser. Accounts and permissions are previews, not secure authentication. Do not enter real company or personal data. Email is generated as a draft, never sent automatically.')+'</p></div><div class="help-block"><strong>'+ui('웹앱 설치와 백업','Installation and backup')+'</strong><p>'+ui('지원 브라우저의 주소창 설치 버튼으로 앱을 설치할 수 있습니다. 기본 화면은 오프라인에서도 열리며 명함 OCR은 인터넷·카메라 권한이 필요합니다. 지도는 좌표 기반 도식이며 실제 지도 서비스는 아닙니다.','Install with your browser’s install control. The app shell works offline; OCR requires internet and camera permission. Maps are coordinate diagrams, not a live map service.')+'</p></div><div class="form-actions"><button data-app-action="import">'+ui('백업 불러오기','Import backup')+'</button><button class="primary" data-app-action="backup">'+ui('데이터 백업','Export backup')+'</button></div>');}
-function exportBackup(){downloadFile(new Blob([JSON.stringify({app:'Engineer Desk',version:1,exportedAt:new Date().toISOString(),state},null,2)],{type:'application/json'}),'engineer-desk-backup-'+today()+'.json');toast(ui('데이터 백업 파일을 저장했습니다.','Backup downloaded.'));}
+function appHelp(){showAppDialog(ui('Power Desk 웹앱 안내','About Power Desk'),'<p class="help-intro">'+ui('엔지니어와 사무직의 업무 정보를 관리하는 시스템입니다.','An operations workspace for engineers and office staff.')+'</p><div class="help-block"><strong>'+ui('주요 기능','Available in this version')+'</strong><p>'+ui('일정 등록·수정, 주간·월간 달력, 근태 반영 부하율, 공지, 지도 좌표, 명함 OCR, 연락처, 변화관리와 권한 관리 화면을 사용할 수 있습니다.','Schedules, calendars, utilization, leave, notices, site coordinates, card OCR, contacts, change management and role previews.')+'</p></div><div class="help-block warning"><strong>'+ui('실제 운영 전 알아두세요','Before production use')+'</strong><p>'+ui('데이터는 이 브라우저의 localStorage에 저장됩니다. 다른 사용자·기기와 공유되지 않습니다. 권한 관리 화면은 실제 사용자 인증이나 서버 보안을 제공하지 않습니다. 실제 회사 정보나 개인정보는 입력하지 마세요. 자동 메일은 발송되지 않으며 초안·파일 생성까지만 지원합니다.','Data stays in this browser. Accounts and permissions are previews, not secure authentication. Do not enter real company or personal data. Email is generated as a draft, never sent automatically.')+'</p></div><div class="help-block"><strong>'+ui('웹앱 설치와 백업','Installation and backup')+'</strong><p>'+ui('지원 브라우저의 주소창 설치 버튼으로 앱을 설치할 수 있습니다. 기본 화면은 오프라인에서도 열리며 명함 OCR은 인터넷·카메라 권한이 필요합니다. 지도는 좌표 기반 도식이며 실제 지도 서비스는 아닙니다.','Install with your browser’s install control. The app shell works offline; OCR requires internet and camera permission. Maps are coordinate diagrams, not a live map service.')+'</p></div><div class="form-actions"><button data-app-action="import">'+ui('백업 불러오기','Import backup')+'</button><button class="primary" data-app-action="backup">'+ui('데이터 백업','Export backup')+'</button></div>');}
+function exportBackup(){downloadFile(new Blob([JSON.stringify({app:'Power Desk',version:1,exportedAt:new Date().toISOString(),state},null,2)],{type:'application/json'}),'power-desk-backup-'+today()+'.json');toast(ui('데이터 백업 파일을 저장했습니다.','Backup downloaded.'));}
 function quickSearch(){showAppDialog(ui('화면 빠른 이동','Quick navigation'),'<input type="search" id="quick-nav-input" aria-label="'+ui('화면 검색','Search screens')+'" placeholder="'+ui('일정, 연락처, 지도…','Schedule, contacts, map…')+'"><div id="quick-nav-results" class="quick-nav-results"></div>');const input=document.querySelector('#quick-nav-input');const show=()=>{document.querySelector('#quick-nav-results').innerHTML=Object.entries(titles).filter(([key,label])=>canOpen(key)&&(label+' '+(enText.get(label)||'')).toLowerCase().includes(input.value.trim().toLowerCase())).map(([key,label])=>'<button data-app-action="quick-go" data-target="'+key+'">'+h(language==='en'?enText.get(label)||label:label)+icon('arrow')+'</button>').join('');};input.addEventListener('input',show);show();input.focus();}
 function setupApp(){
   enText.set('대시보드','Dashboard');enText.set('본문 바로가기','Skip to content');enText.set('브라우저에 저장됩니다','Saved in this browser');enText.set('엔지니어 운영팀','Operations team');enText.set('화면 빠른 이동','Quick navigation');enText.set('웹앱 안내','App guide');enText.set('인터랙티브 프로토타입','Interactive prototype');enText.set('샘플 데이터 · 변경 내용은 이 브라우저에만 저장됩니다.','Sample data · Changes are saved only in this browser.');enText.set('이용 안내','App guide');
   document.addEventListener('click',e=>{const b=e.target.closest('[data-app-action]');if(!b)return;const action=b.dataset.appAction;if(action==='navigate')navigateTo(b.dataset.target);if(action==='quick-go'){document.querySelector('#app-dialog').close();navigateTo(b.dataset.target);}if(action==='search')quickSearch();if(action==='help')appHelp();if(action==='backup')exportBackup();if(action==='close-dialog')document.querySelector('#app-dialog').close();if(action==='import')document.querySelector('#backup-file').click();if(action==='menu'){const open=document.body.classList.toggle('menu-open');b.setAttribute('aria-expanded',String(open));}});
   document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,select,textarea,[contenteditable]')&&!editor.open&&!document.querySelector('#app-dialog').open){e.preventDefault();quickSearch();}if(e.key==='Escape')document.body.classList.remove('menu-open');});
-  document.querySelector('#backup-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>5*1024*1024)throw new Error('size');const raw=JSON.parse(await file.text());const candidate=raw.state;if(raw.app!=='Engineer Desk'||!candidate||!['slots','people','accounts','contacts','absences','changes','notices','log'].every(k=>Array.isArray(candidate[k]))||!candidate.accounts.some(a=>a.role==='admin')||!candidate.screenAccess||Object.values(candidate).some(v=>Array.isArray(v)&&v.some(r=>!r||typeof r!=='object')))throw new Error('format');showAppDialog(ui('백업 불러오기','Import backup'),'<p>'+ui('현재 브라우저의 데이터를 선택한 백업으로 교체합니다. 먼저 현재 데이터를 백업하는 것을 권장합니다.','This will replace browser data. Export your current data first.')+'</p><div class="form-actions"><button data-app-action="backup">'+ui('현재 데이터 백업','Back up current data')+'</button><button id="confirm-import" class="primary">'+ui('백업으로 교체','Replace data')+'</button></div>');document.querySelector('#confirm-import').addEventListener('click',()=>{state=candidate;save();loginAccount=candidate.accounts.find(a=>a.role==='admin').id;role='admin';document.querySelector('#app-dialog').close();navigateTo('dashboard');toast(ui('백업을 불러왔습니다.','Backup restored.'));});}catch(err){toast(ui('올바른 Engineer Desk 백업 JSON 파일을 선택해 주세요.','Choose a valid Engineer Desk backup JSON.'));}finally{e.target.value='';}});
+  document.querySelector('#backup-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>5*1024*1024)throw new Error('size');const raw=JSON.parse(await file.text());const candidate=raw.state;if((raw.app!=='Power Desk'&&raw.app!=='Engineer Desk')||!candidate||!['slots','people','accounts','contacts','absences','changes','notices','log'].every(k=>Array.isArray(candidate[k]))||!candidate.accounts.some(a=>a.role==='admin')||!candidate.screenAccess||Object.values(candidate).some(v=>Array.isArray(v)&&v.some(r=>!r||typeof r!=='object')))throw new Error('format');showAppDialog(ui('백업 불러오기','Import backup'),'<p>'+ui('현재 브라우저의 데이터를 선택한 백업으로 교체합니다. 먼저 현재 데이터를 백업하는 것을 권장합니다.','This will replace browser data. Export your current data first.')+'</p><div class="form-actions"><button data-app-action="backup">'+ui('현재 데이터 백업','Back up current data')+'</button><button id="confirm-import" class="primary">'+ui('백업으로 교체','Replace data')+'</button></div>');document.querySelector('#confirm-import').addEventListener('click',()=>{state=candidate;save();loginAccount=candidate.accounts.find(a=>a.role==='admin').id;role='admin';document.querySelector('#app-dialog').close();navigateTo('dashboard');toast(ui('백업을 불러왔습니다.','Backup restored.'));});}catch(err){toast(ui('올바른 Power Desk 백업 JSON 파일을 선택해 주세요.','Choose a valid Power Desk backup JSON.'));}finally{e.target.value='';}});
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(error=>console.info('Offline cache unavailable',error.message));
 }
+
+function openFieldReport(id){
+  if(!canOpen('fieldMap')||!canOpen('schedule'))return;const report=(state.fieldReports||[]).find(r=>r.id===id);if(!report){toast(mapText('등록 내역을 찾지 못했습니다.','Registration not found.'));return;}const config=window.EngineerDeskData.visitTypes[report.type];const person=state.people.find(p=>p.id===report.person);const rows=[[mapText('등록자','Registrant'),personName(person)],[mapText('방문 유형','Visit type'),report.type],[config?mapText(...config.title):mapText('업무명','Work title'),report.name],[mapText('업무 기간','Work period'),dateRangeLabel(report.date,report.endDate||report.date)],[mapText('시작 시각','Start time'),report.time],[mapText('하루 업무 시간','Hours per day'),report.hours+'h'],...(config?.fields||[]).filter(([key])=>report[key]!==''&&report[key]!=null).map(([key,ko,en])=>[mapText(ko,en),report[key]]),[mapText('메모','Notes'),report.notes||'—']];const point=coordinates(report.location?.latitude,report.location?.longitude);rows.push([mapText('등록 위치','Reported location'),point?point.lat.toFixed(6)+', '+point.lng.toFixed(6):mapText('위치 미등록','No location')],[mapText('위치 기록 시각','Location captured at'),report.location?new Date(report.location.capturedAt).toLocaleString(language==='en'?'en-US':'ko-KR'):'—'],[mapText('위치 정확도','Location accuracy'),report.location?Math.round(Number(report.location.accuracy))+'m':'—']);showAppDialog(mapText('현장 등록 상세','Field registration'),'<p class="report-detail-note">'+mapText('이 위치는 등록 시점에 한 번 기록한 값이며 실시간 위치가 아닙니다.','This position was captured once at registration, not tracked live.')+'</p>'+rows.map(([label,value])=>'<div class="report-detail-row"><span>'+h(label)+'</span><strong>'+h(value)+'</strong></div>').join(''));
+}
+window.addEventListener('storage',event=>{if(event.key!==storageKey)return;state=load();if(!editor.open)render();else toast(mapText('다른 화면의 등록 내용이 반영되었습니다.','Registrations from another screen have been loaded.'));});
+document.addEventListener('click',event=>{const button=event.target.closest('[data-report-detail]');if(button)openFieldReport(button.dataset.reportDetail);});
 setupApp();
 render();
 
