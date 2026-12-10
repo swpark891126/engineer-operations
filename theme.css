@@ -35,3 +35,7 @@ input,select,textarea{background:#fff}.bar,.chart-track{background:#fff}.bar{bor
 .calendar th,.calendar td,.data th,.data td{border-color:#f2f4f3}.week-grid .staff-group-heading th,.week-grid .office-group .staff-group-heading th{border-bottom:1px solid #f2f4f3}.bar{border:0;overflow:visible}.bar b{margin-top:0;height:3px}
 .help-block,.help-block.warning,.access-notice,.quick-search kbd{border-color:transparent}.calendar-menu,dialog{border-color:#edf1ef}dialog::backdrop{backdrop-filter:none;background:#00000014}.coordinate-pin{box-shadow:none!important}
 button:not(.primary){border-color:#edf1ef}input,select,textarea{border-color:#e9eeeb}.field-map-results tr.site-selected td{border-color:#c5d7d0}
+
+/* v1.3.1: subtle active navigation without lines or shadows */
+.nav button[aria-current=page],.nav button[aria-current=page]:hover{background:#f0f6f4;color:#14524f;font-weight:750;border:0;box-shadow:none!important}
+.nav button:hover:not([aria-current=page]){background:#fafcfb;box-shadow:none!important}
