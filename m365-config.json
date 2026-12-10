@@ -1,0 +1,60 @@
+{
+  "tenantId": "",
+  "clientId": "",
+  "companyNames": [
+    "한화파워",
+    "Hanwha Power",
+    "Hanwha Power Co., Ltd.",
+    "한화파워시스템",
+    "Hanwha Power Systems"
+  ],
+  "scopes": [
+    "User.Read",
+    "User.Read.All"
+  ],
+  "redirectUri": "./auth.html",
+  "setup": {
+    "status": "not-configured",
+    "publicIdentifiersOnly": true,
+    "spaRedirectRegistration": "Register the exact absolute URL of ./auth.html as a Single-page application redirect URI in your own Microsoft Entra app registration. HTTPS is required except localhost development.",
+    "permissions": "Own-profile signInSelf/getSignedInUser request only delegated Microsoft Graph User.Read, regardless of directory scopes. ready() does not require User.Read.All. Administrator directory signIn/searchUsers still require configured User.Read and User.Read.All with any required tenant administrator consent; a local scopes setting never grants Entra permissions.",
+    "authorizationBoundary": "Optional directory lookup only. Power Desk localStorage users/roles remain prototype data, not production app authorization. No tenant, client ID, real people or credentials are preconfigured.",
+    "integration": "Existing app/index files are intentionally unchanged. Load m365.js as a classic script and await ready() before enabling explicit sign-in buttons. For directory registration use signIn() then searchUsers(query). For own schedules call signInSelf() directly from the user click, without awaiting other work before the call; this uses the pre-initialized PCA and preserves mobile popup activation. getSignedInUser() silently reverifies only the existing MSAL active account and never selects an account or opens a popup. configure() persists only public IDs/company aliases and resets initialization; await ready() again.",
+    "hosting": "Serve all five files on the same HTTPS origin. Do not set Cross-Origin-Opener-Policy headers on auth.html; MSAL v5 redirect bridge uses BroadcastChannel. Search is prefix-based, constrained server-side, returns one page of at most 50 and never broadens unsupported queries.",
+    "selfApi": {
+      "signInSelf": "Promise<VerifiedOwnProfile>; explicitly requests only User.Read, then GET /v1.0/me with the selected identity/company/department/job fields. Returns only sanitized profile fields, never tokens. Rejects with safe error.code/message if unavailable or ineligible.",
+      "getSignedInUser": "Promise<VerifiedOwnProfile|null>; returns null when blank/uninitialized, no active account, interaction is needed, fields/eligibility cannot be verified, or Graph/session fails. Uses getActiveAccount + acquireTokenSilent({scopes:[\"User.Read\"]}) and /me only. No popup, auto account selection, all-users query, or persisted custom profile/token.",
+      "profileFields": [
+        "id",
+        "displayName",
+        "userPrincipalName",
+        "mail",
+        "companyName",
+        "department",
+        "jobTitle",
+        "accountEnabled",
+        "userType"
+      ],
+      "eligibility": "Requires configured tenant, matching /me identity when account localAccountId is available, nonempty id/displayName, companyName among configured Hanwha Power aliases, accountEnabled === true, userType Member, and an exact hanwha.com mail/UPN domain. Missing verification fields fail closed. department/jobTitle may legitimately be empty and normalize to empty strings.",
+      "fieldLimitations": "Some tenant policies or own-profile responses may omit companyName/accountEnabled/userType under User.Read. The connector cannot verify eligibility then: signInSelf rejects SELF_FIELDS_UNAVAILABLE and getSignedInUser returns null. It never escalates to User.Read.All or substitutes local prototype data. Ask the tenant administrator to make the necessary own-profile verification data available before enabling real schedules.",
+      "mobile": "Allow Microsoft popups. Invoke signInSelf() synchronously from a real tap/click after ready(); there is no automatic popup retry or redirect fallback. Exact same-origin auth.html must be registered as SPA redirect and served without COOP headers."
+    }
+  },
+  "sdk": {
+    "name": "@azure/msal-browser",
+    "version": "5.31.1",
+    "publisherRepository": "https://github.com/AzureAD/microsoft-authentication-library-for-js",
+    "inspectedMetadataUrl": "https://registry.npmjs.org/@azure/msal-browser",
+    "inspectedDistributionUrl": "https://registry.npmjs.org/@azure/msal-browser/-/msal-browser-5.31.1.tgz",
+    "distributionIntegrity": "sha512-DUthLEckBls+DlmJ0gHGJCNx/DH6uPup81v6l9jH1DIz8KPiMuPXfA4Ri4hGel7bwqkvHQW1Ln0vJqfZOQdmbQ==",
+    "sdkEntry": "package/lib/msal-browser.min.js",
+    "callbackBridgeEntry": "package/lib/redirect-bridge/msal-redirect-bridge.min.js (embedded verbatim inside auth.html to keep this a five-file delivery)",
+    "licenseEntry": "package/LICENSE (verbatim msal-license.txt)",
+    "documentation": [
+      "https://learn.microsoft.com/en-us/entra/msal/javascript/browser/initialization",
+      "https://learn.microsoft.com/en-us/entra/msal/javascript/browser/v4-migration",
+      "https://learn.microsoft.com/en-us/graph/api/user-list?view=graph-rest-1.0",
+      "https://learn.microsoft.com/en-us/graph/aad-advanced-queries?context=graph%2Fapi%2F1.0&tabs=http&view=graph-rest-1.0"
+    ]
+  }
+}

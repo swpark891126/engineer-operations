@@ -1,0 +1,66 @@
+POWER DESK LOCAL OCR ASSET PROVENANCE
+Inspected/downloaded: 2026-12-10T07:38:58.095Z
+
+Unmodified public distribution files. Tesseract.js 6.0.1; tesseract.js-core 6.0.0.
+Models are integerized Tessdata Best, LSTM only, eng and kor package version 1.0.0.
+
+tesseract.min.js
+  https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js
+  bytes: 62961
+
+tesseract-worker.min.js
+  https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js
+  bytes: 111162
+
+tesseract-core-lstm.wasm
+  https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0/tesseract-core-lstm.wasm
+  bytes: 2871085
+
+eng.traineddata.gz
+  https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz
+  bytes: 2952873
+
+kor.traineddata.gz
+  https://cdn.jsdelivr.net/npm/@tesseract.js-data/kor@1.0.0/4.0.0_best_int/kor.traineddata.gz
+  bytes: 1572336
+
+tesseract-js-license.txt
+  https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/LICENSE.md
+  bytes: 11357
+
+tesseract-core-license.txt
+  https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0/LICENSE
+  bytes: 11358
+
+tesseract-traineddata-license.txt
+  https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/LICENSE
+  bytes: 10173
+
+tesseract-core-lstm.js
+  https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0/tesseract-core-lstm.js
+  bytes: 124747
+
+tesseract-model-package-license.txt
+  https://raw.githubusercontent.com/naptha/tessdata/gh-pages/LICENSE
+  bytes: 11357
+
+Inspected source/metadata:
+https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/package.json
+https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/src/worker-script/browser/index.js
+https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/src/worker-script/index.js
+https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/src/worker-script/browser/getCore.js
+https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/src/createWorker.js
+https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0/package.json
+https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/package.json
+https://cdn.jsdelivr.net/npm/@tesseract.js-data/kor@1.0.0/package.json
+https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/src/worker-script/constants/defaultOutput.js
+https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/src/worker-script/utils/setImage.js
+https://raw.githubusercontent.com/naptha/tessdata/gh-pages/README.md
+
+Licensing: Tesseract.js and core Apache-2.0; traineddata repository and original Tessdata Best Apache-2.0. Language NPM manifests declare MIT but omit an MIT license text in the inspected package paths; repository Apache-2.0 and upstream license texts are copied, and that metadata discrepancy is recorded rather than inventing a copyright notice.
+
+Runtime privacy: all worker/core/model requests use absolute same-origin URLs resolved from nameplate-ocr.js. No image upload, cloud fallback, external runtime requests, telemetry, or private OCR/image logs. The bundled tesseract.min.js public API is provided but the module directly uses the v6 worker protocol for immediate cancellation, including initialization.
+
+Bundled third-party notices:
+https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js.LICENSE.txt
+https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js.LICENSE.txt

@@ -64,11 +64,11 @@ const slotSamples = [
   ["e6",1,"10:00",6,"절차서 검토","내부 업무"],["e6",2,"09:00",8,"예방 정비","고객 방문"],["e6",3,"09:00",8,"예방 정비","고객 방문"]
 ];
 const cardSample = {name:"한지수", company:"가온산업", department:"설비기술팀", job:"책임", email:"jisu.han@example.com", phone:"02-555-0120", mobile:"010-5550-0120", fax:"02-555-0121", website:"https://example.com", address:"서울시 중구", notes:"한지수 · 설비기술팀 책임\n가온산업 · jisu.han@example.com"};
-let state = load();
+let state = window.EngineerDeskData.normalize(load());
 let page = "dashboard";
 let role = "admin";
 let loginAccount = "a0";
-let week = sampleWeek;
+let week = weekStart(sampleWeek);
 let viewMode = "week";
 let scheduleScope = "team";
 let selectedDate = "2026-12-10";
@@ -91,7 +91,7 @@ function today() {
   const now = new Date();
   return [now.getFullYear(), String(now.getMonth()+1).padStart(2,"0"), String(now.getDate()).padStart(2,"0")].join("-");
 }
-function monday(date) {return addDays(date,-((new Date(date+"T00:00:00Z").getUTCDay()+6)%7));}
+function weekStart(date) {return addDays(date,-new Date(date+"T00:00:00Z").getUTCDay());}
 function monthStart(date) {return date.slice(0,7)+"-01";}
 function moveMonth(date, step) {
   const value = new Date(monthStart(date)+"T00:00:00Z");
@@ -113,7 +113,7 @@ function load() {
       const migrateNames=(rows,fallback)=>rows.map(row=>{const base=fallback.find(item=>item.id===row.id);return {...row,nameKo:row.nameKo||base?.nameKo||row.name,nameEn:row.nameEn&&row.nameEn!==row.name?row.nameEn:base?.nameEn||row.nameEn||row.name};});
       const oldPeople=saved.people||defaults.people,people=needsStaffMigration?[...oldPeople,...defaults.people.filter(person=>person.id.startsWith("o")&&!oldPeople.some(row=>row.id===person.id))]:oldPeople;
       const oldSlots=saved.slots||defaults.slots,slots=needsStaffMigration?[...oldSlots,...defaults.slots.filter(slot=>slot.id.startsWith("so")&&!oldSlots.some(row=>row.id===slot.id))]:oldSlots;
-      const migrated={...defaults,...saved,schemaVersion:3,slots,people:migrateNames(people,defaults.people),accounts:migrateNames(saved.accounts||defaults.accounts,defaults.accounts),contacts:migrateNames(saved.contacts||defaults.contacts,defaults.contacts)};
+      const migrated={...defaults,...saved,schemaVersion:4,slots,people:migrateNames(people,defaults.people),accounts:migrateNames(saved.accounts||defaults.accounts,defaults.accounts),contacts:migrateNames(saved.contacts||defaults.contacts,defaults.contacts)};
       return {...migrated,screenAccess:Object.fromEntries(screenRoles.map(key=>[
         key,{...defaults.screenAccess[key],...saved.screenAccess?.[key]}
       ]))};
@@ -124,7 +124,7 @@ function load() {
 }
 let storageFailed=false;
 function save() {
-  try {localStorage.setItem(storageKey, JSON.stringify(state));storageFailed=false;document.querySelector('#save-status').textContent='';return true;}
+  try {state=window.EngineerDeskData.normalize(state);localStorage.setItem(storageKey, JSON.stringify(state));storageFailed=false;document.querySelector('#save-status').textContent='';return true;}
   catch (error) {storageFailed=true;console.warn('이 브라우저에서 변경을 저장할 수 없습니다.',error);document.querySelector('#save-status').textContent=language==='en'?'Not saved · Export a backup':'저장 실패 · 데이터 백업을 권장합니다';toast(language==='en'?'Changes remain only in memory. Storage is blocked or full. Export a backup.':'브라우저 저장이 차단되었거나 용량이 부족합니다. 변경은 임시 상태입니다. 백업을 내려받으세요.');return false;}
 }
 function toast(message) {
@@ -146,8 +146,9 @@ function btn(label,action,kind="") {
 function personName(person) {return language==="en"?(person?.nameEn||person?.name||person?.nameKo||""):(person?.nameKo||person?.name||person?.nameEn||"");}
 function accountName(person) {return personName(person);}
 function withEnglishName(row) {return {...row,nameKo:row.nameKo||row.name||"",nameEn:row.nameEn||enText.get(row.name)||row.name||""};}
+function schedulingEnabled(person){const account=state.accounts.find(a=>a.id===linkedAccount(person));if(!account||account.role==='none'||account.accountEnabled===false)return false;return typeof account.showOnSchedule==='boolean'?account.showOnSchedule:person.showOnSchedule!==false;}
 function availability(person) {
-  return person.status==="활성";
+  return person.status==="활성"&&schedulingEnabled(person);
 }
 function linkedAccount(person) {return person.accountId??person.id;}
 function signedInPerson() {
@@ -157,9 +158,9 @@ function signedInPerson() {
 function schedulePeople() {
   if(scheduleScope==="mine") {
     const person=signedInPerson();
-    return person?[person]:[];
+    return person&&schedulingEnabled(person)?[person]:[];
   }
-  return state.people.filter(person=>person.status==="활성"||showInactive);
+  return state.people.filter(person=>schedulingEnabled(person)&&(person.status==="활성"||showInactive));
 }
 function inWeek(date,start) {return date>=start&&date<addDays(start,7);}
 function within(date,start,end) {return date>=start&&date<=end;}
@@ -241,7 +242,7 @@ function monthlySchedule() {
   const slots = slotsInRange(first,end).filter(slot=>visible.has(slot.person));
   const scheduleCount = new Set(slots.map(slot=>slot.id)).size;
   const categories = new Set(slots.filter(slot=>slot.type==="계약").map(slot=>slot.id)).size;
-  const firstCell = monday(first);
+  const firstCell = weekStart(first);
   const dayCount = Math.round((Date.parse(end)-Date.parse(firstCell))/86400000);
   const rows = Array.from({length:Math.ceil(dayCount/7)},(_,row)=>'<tr>'+Array.from({length:7},(_,col)=>{
     const date=addDays(firstCell,row*7+col);
@@ -253,7 +254,7 @@ function monthlySchedule() {
   const daySlots=slots.filter(slot=>slot.date===selectedDate).sort((a,b)=>a.time.localeCompare(b.time));
   screen.innerHTML=scheduleHeader()+'<div class="metrics">'+metric("월간 일정",scheduleCount+"건")+metric("월간 예약 시간",formatHours(slots.reduce((sum,slot)=>sum+slot.hours,0))+"시간")+metric("계약 방문",categories+"건")+'</div>'
     +'<div class="panel">'+calendarToolbar(first.slice(0,4)+"년 "+Number(first.slice(5,7))+"월",true)+calendarLegend()
-    +'<div class="table-wrap"><table class="calendar month-grid"><thead><tr>'+(language==="en"?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]:["월","화","수","목","금","토","일"]).map(day=>'<th scope="col">'+day+'</th>').join("")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+rangeTools()+'</div>'
+    +'<div class="table-wrap"><table class="calendar month-grid"><thead><tr>'+(language==="en"?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]:["일","월","화","수","목","금","토"]).map(day=>'<th scope="col">'+day+'</th>').join("")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+rangeTools()+'</div>'
     +'<div class="panel"><div class="toolbar"><h2>'+shortDay(selectedDate)+' 일정</h2>'+(schedulePeople().some(availability)?btn("+ 선택일 일정 추가","new-slot"):"")+'</div>'
     +table(["시작","직원","일정","유형","계약 코드","프로젝트 이름","영업 담당자","상세"],daySlots.map(slot=>'<tr><td>'+h(slot.time)+'</td><td>'+h(visible.get(slot.person))+'</td><td class="title-cell">'+h(slot.name)+'</td><td>'+h(slot.type)+'</td><td>'+h(slot.type==="계약"?slot.contractCode||"—":"—")+'</td><td>'+h(slot.type==="계약"?slot.projectName||"—":"—")+'</td><td>'+h(slot.salesperson||"—")+'</td><td>'+editButton("edit-slot",slot.id)+'</td></tr>').join(""))+'</div>';
   paintSelection();
@@ -278,7 +279,7 @@ function weeklyDashboard(start) {
 function schedule() {
   if(viewMode==="month") {monthlySchedule();return;}
   const {dates,byPerson,hours,net,over}=weeklyDashboard(week);
-    const weekdays = language==="en"?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]:["월","화","수","목","금","토","일"];
+    const weekdays = language==="en"?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]:["일","월","화","수","목","금","토"];
   const renderStaffRow = person=>{
     const load = person.available>0?Math.round(person.hours/person.available*100):0;
     const overflow = person.hours>person.available;
@@ -304,8 +305,8 @@ function schedule() {
     return '<tbody class="'+theme+'"><tr class="staff-group-heading"><th scope="rowgroup" colspan="9">'+label+'</th></tr>'
       +members.map(renderStaffRow).join("")+'</tbody>';
   }).join("");
-  const allEngineers=state.people.filter(person=>person.engineer==="예"),availableEngineers=allEngineers.filter(availability).length;
-  const utilization=isEngineer=>{const staff=state.people.filter(person=>person.status==="활성"&&(person.engineer==="예")===isEngineer);const capacity=staff.reduce((sum,person)=>sum+weeklyCapacity(person,week).available,0);const assigned=slotsInRange(week,addDays(week,7)).filter(slot=>staff.some(person=>person.id===slot.person)).reduce((sum,slot)=>sum+slot.hours,0);return {percent:capacity?Math.round(assigned/capacity*100):0,assigned,capacity};};
+  const allEngineers=state.people.filter(person=>person.engineer==="예"&&schedulingEnabled(person)),availableEngineers=allEngineers.filter(availability).length;
+  const utilization=isEngineer=>{const staff=state.people.filter(person=>person.status==="활성"&&schedulingEnabled(person)&&(person.engineer==="예")===isEngineer);const capacity=staff.reduce((sum,person)=>sum+weeklyCapacity(person,week).available,0);const assigned=slotsInRange(week,addDays(week,7)).filter(slot=>staff.some(person=>person.id===slot.person)).reduce((sum,slot)=>sum+slot.hours,0);return {percent:capacity?Math.round(assigned/capacity*100):0,assigned,capacity};};
   const engineerLoad=utilization(true),officeLoad=utilization(false);
   const engineerCard=metric(language==="en"?"Engineer utilization":"엔지니어 부하율",
     engineerLoad.percent+"%",formatHours(engineerLoad.assigned)+" / "+formatHours(engineerLoad.capacity)+"h",false,"engineer-group");
@@ -323,7 +324,7 @@ function schedule() {
 function attendance() {
   const rows=state.absences.filter(row=>absenceWeekDays(row,week)>0).sort((a,b)=>a.date.localeCompare(b.date));
   const names=new Map(state.people.map(person=>[person.id,personName(person)]));
-  const staff=state.people.filter(person=>person.status==="활성");
+  const staff=state.people.filter(person=>availability(person));
   const capacityRows=staff.map(person=>({person:personName(person),base:person.capacity,...weeklyCapacity(person,week)}));
   screen.innerHTML=heading("근태 관리","휴가나 반차의 시작일과 종료일을 입력하면 각 주의 가용 시간에 반영됩니다.",btn("+ 근태 추가","new-absence","primary"))
     +'<div class="panel">'+calendarToolbar(week+" ~ "+addDays(week,6))
@@ -382,14 +383,12 @@ function screenPermissions() {
     +table(["화면","관리자","사무직","엔지니어"],rows+adminRow)+'</div>';
 }
 function access() {
-  screen.innerHTML = heading("접근 권한 관리","사용자의 역할과 화면별 접근을 관리합니다.",btn("+ 계정 역할 추가","new-account","primary"))
-    +screenPermissions()
-    + '<div class="split"><div class="panel"><div class="toolbar"><h2>사용자</h2></div><div class="access-notice">관리자는 삭제할 수 있습니다. 사무직과 엔지니어는 업무 데이터를 조회·입력·수정할 수 있습니다.</div>'
-    + table(["이름","로그인 ID","역할","편집"],state.accounts.map(account=>'<tr><td class="title-cell">'+h(accountName(account))+'</td><td>'+h(account.email)+'</td><td><span class="pill '+(account.role==="none"?"gray":"")+'">'+h(roles[account.role])+'</span></td><td>'+editButton("edit-account",account.id)+'</td></tr>').join(""))+'</div>'
-    + '<div class="panel"><div class="toolbar"><h2>역할 변경 이력</h2></div>'
-    + (state.log.length ? state.log.map(item=>'<p class="access-notice">'+h(item.name)+' · '+h(roles[item.role])+'<br><small>'+h(item.time)+' · 미리보기 적용</small></p>').join(""):'<p class="empty">변경 이력이 없습니다.</p>')+'</div></div>'
-    + '<div class="panel"><div class="toolbar"><h2>일정에 표시할 인원</h2>'+btn("+ 인원 추가","new-person")+'</div>'
-    + table(["이름","엔지니어","가용 시간","상태","편집"],state.people.map(person=>'<tr><td class="title-cell">'+h(personName(person))+'</td><td>'+h(person.engineer)+'</td><td>'+person.capacity+'시간</td><td>'+h(person.status)+'</td><td>'+editButton("edit-person",person.id)+'</td></tr>').join(""))+'</div>';
+ state=window.EngineerDeskData.normalize(state);const connected=window.PowerDeskM365?.isConfigured?.()===true;const m365Count=state.accounts.filter(a=>a.source==='m365').length;
+ screen.innerHTML=heading(mapText('M365 사용자 관리','M365 user management'),mapText('한화파워 M365 조직 계정을 등록하고 일정·부하율 표시 여부를 관리합니다.','Register Hanwha Power M365 accounts and control schedule visibility.'),btn('+ M365 사용자 등록','new-account','primary')+btn('M365 연결 설정','m365-settings'))
+ +'<div class="panel"><div class="toolbar"><h2>'+mapText('사용자','Users')+'</h2><small>'+mapText('전체 '+state.accounts.length+'명 · M365 확인 '+m365Count+'명','Total '+state.accounts.length+' · M365 verified '+m365Count)+'</small></div>'
+ +'<p class="registry-note">'+(connected?mapText('M365 검색·선택으로 등록합니다. 예시/기존 계정은 M365 확인 계정과 구분됩니다.','Register by selecting an M365 directory profile. Sample and legacy accounts are marked separately.'):mapText('M365 미연결 · 실제 한화파워 인원 조회에는 조직 앱 연결 설정이 필요합니다. 아래 예시/기존 계정은 M365 확인 전 데이터입니다.','M365 is not connected. Organization app configuration is required for real directory lookup. Sample/legacy entries below are not M365-verified.'))+'</p><div class="registry-table">'
+ +table([mapText('이름','Name'),mapText('M365 계정 (UPN)','M365 account (UPN)'),mapText('역할','Role'),mapText('편집','Edit'),mapText('일정·부하율 표시','Show schedule / utilization')],state.accounts.map(account=>{const checked=account.showOnSchedule===true;const sourceLabel=account.source==='m365'?mapText('M365 확인','M365 verified'):account.source==='sample'?mapText('예시 계정','Sample account'):mapText('기존 계정 · 확인 전','Legacy · unverified');return '<tr><td class="title-cell">'+h(accountName(account))+(account.department?'<small class="account-subtitle">'+h(account.department)+'</small>':'')+'</td><td>'+h(account.email)+'<small class="account-subtitle">'+h(sourceLabel)+'</small></td><td><span class="pill '+(account.role==='none'?'gray':'')+'">'+h(roles[account.role])+'</span></td><td>'+editButton('edit-account',account.id)+'</td><td><input class="schedule-visibility-toggle" type="checkbox" data-schedule-account="'+h(account.id)+'" aria-label="'+h(accountName(account)+' '+mapText('일정·부하율 표시','Show schedule / utilization'))+'"'+(checked?' checked':'')+(account.role==='none'||account.accountEnabled===false?' disabled':'')+'></td></tr>';}).join(''))+'</div><p class="footnote">'+mapText('체크한 사용자만 일정표와 부하율 집계에 포함됩니다. 체크를 해제해도 기존 일정·근태·위치 기록은 삭제되지 않습니다.','Only checked users appear in calendars and utilization totals. Unchecking does not delete schedules, attendance or location records.')+'</p></div>'
+ +screenPermissions()+'<details class="panel role-history"><summary>'+mapText('역할 변경 이력','Role change history')+'</summary>'+(state.log.length?state.log.map(item=>'<p class="access-notice">'+h(item.name)+' · '+h(roles[item.role])+'<br><small>'+h(item.time)+'</small></p>').join(''):'<p class="empty">'+mapText('변경 이력이 없습니다.','No change history.')+'</p>')+'</details>';
 }
 function options(values,selected) {
   return values.map(value=>{
@@ -405,17 +404,17 @@ function field(key,label,value="",type="text",extra="") {
 function selectField(key,label,values,selected,required=false) {
   return '<label class="field">'+label+'<select name="'+key+'"'+(required?" required":"")+'>'+options(values,selected)+'</select></label>';
 }
-const formNames = {slots:"일정",absences:"근태",contacts:"연락처",changes:"변화관리 항목",notices:"공지사항",accounts:"계정 역할",people:"일정용 인원"};
+const formNames = {slots:"일정",absences:"근태",contacts:"연락처",changes:"변화관리 항목",notices:"공지사항",accounts:"사용자 설정",people:"일정용 인원"};
 function openForm(collection,row={}) {
   const target={slots:"schedule",absences:"attendance",contacts:"contacts",changes:"changes",notices:"notices"}[collection];
   const editable=target ? (collection==="slots"?canEditSlot(row.id?row:null):canWrite(target)) : role==="admin";
   if(!editable&&!row.id) {toast("입력 권한이 없습니다.");return;}
   const fields = {
-    slots:()=>selectField("person","엔지니어",[["","엔지니어 선택"],...(role==="admin"?state.people:state.people.filter(person=>person.id===signedInPerson()?.id||person.id===row.person)).filter(person=>person.status==="활성"||person.id===row.person).map(person=>[person.id,personName(person)])],row.person||(role!=="admin"?signedInPerson()?.id:"")||"",true)
+    slots:()=>selectField("person","엔지니어",[["","엔지니어 선택"],...(role==="admin"?state.people:state.people.filter(person=>person.id===signedInPerson()?.id||person.id===row.person)).filter(person=>(person.status==="활성"&&schedulingEnabled(person))||person.id===row.person).map(person=>[person.id,personName(person)])],row.person||(role!=="admin"?signedInPerson()?.id:"")||"",true)
       +field("name","일정 제목",row.name,"text","required maxlength=150")
       +field("date","시작일",row.date||selectedDate,"date","required")+field("endDate","종료일",slotEnd(row)||selectedDate,"date","required")
       +selectField("type","방문·업무 유형",row.type&&!workTypes.includes(row.type)?[...workTypes,row.type]:workTypes,row.type||"Before Service")+field("time","시작 시각",row.time||"09:00","time","required")
-      +field("hours","하루 예약 시간",row.hours||2,"number",'required min="0.01" max="24" step="0.01"')
+      +field("hours","하루 예약 시간",row.hours||2,"number",'required min="1" max="24" step="1" inputmode="numeric"')
       +field("site","공장 이름",row.site,"text","maxlength=150")
       +field("equipmentSerial","장비 시리얼 번호",row.equipmentSerial,"text","maxlength=200")
       +field("compressorCount","대상 압축기 대수",row.compressorCount??"","number",'min="0" step="1"')
@@ -444,8 +443,11 @@ function openForm(collection,row={}) {
       +selectField("status","게시 상태",["게시","임시저장"],row.status||"게시")
       +'<label class="permission"><input type="checkbox" name="pinned" value="1"'+(row.pinned?" checked":"")+'> 중요 공지로 표시</label>'
       +field("body","공지 내용",row.body,"textarea","required maxlength=4000"),
-    accounts:()=>field("nameKo","이름 (한국어)",row.nameKo||row.name,"text","maxlength=100")+field("nameEn","Name (English)",row.nameEn||row.name,"text","maxlength=100")+field("email","로그인 ID (UPN)",row.email,"email","required")
-      +selectField("role","적용할 역할",Object.entries(roles),row.role||"office"),
+    accounts:()=>field("nameKo","이름 (한국어)",row.nameKo||row.name,"text","maxlength=100"+(row.source==="m365"?" readonly":""))+field("nameEn","Name (English)",row.nameEn||row.name,"text","maxlength=100"+(row.source==="m365"?" readonly":""))+field("email","M365 계정 (UPN)",row.email,"email","required"+(row.source==="m365"?" readonly":""))
+      +selectField("role","적용할 역할",Object.entries(roles),row.role||"office")
+      +selectField("scheduleGroup","일정 그룹",[["engineer","엔지니어"],["office","사무직"]],row.scheduleGroup||"office")
+      +field("weeklyCapacity","주간 가용 시간",row.weeklyCapacity??40,"number",'required min="0" max="168" step="0.01"')
+      +'<label class="permission"><input type="checkbox" name="showOnSchedule" value="1"'+(row.showOnSchedule?' checked':'')+'> 일정·부하율 표시</label>',
     people:()=>field("nameKo","이름 (한국어)",row.nameKo||row.name,"text","maxlength=100")+field("nameEn","Name (English)",row.nameEn||row.name,"text","maxlength=100")+field("capacity","주간 가용 시간",row.capacity??40,"number",'required min="0" max="168" step="0.01"')
       +selectField("engineer","엔지니어",["예","아니요"],row.engineer)+selectField("status","일정용 인원 상태",["활성","비활성"],row.status)
       +selectField("accountId","연결할 로그인 계정",[["","연결 없음"],...state.accounts.map(account=>[account.id,accountName(account)+" · "+account.email])],row.id?linkedAccount(row):"")
@@ -713,7 +715,7 @@ function reportTables(report,forMail=false) {
 }
 function drawDashboard(report) {
   const {dates,byPerson,hours,net,over}=report.dashboard;
-  const weekdays=language==="en"?["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]:["월","화","수","목","금","토","일"];
+  const weekdays=language==="en"?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]:["일","월","화","수","목","금","토"];
   const width=1512,edge=22,personWidth=178,dayWidth=162;
   const loadX=edge+personWidth+7*dayWidth;
   const loadWidth=width-edge-loadX;
@@ -750,7 +752,7 @@ function drawDashboard(report) {
   put("엔지니어 주간 대시보드",edge,45,700,{size:26,bold:true});
   put(report.start+" ~ "+dates.at(-1),edge,67,700,{size:14,color:"#586a66"});
   const groupLoad=isEngineer=>{const group=byPerson.filter(person=>(person.engineer==="예")===isEngineer);const cap=group.reduce((sum,person)=>sum+person.available,0),assigned=group.reduce((sum,person)=>sum+person.hours,0);return {cap,assigned,rate:cap?Math.round(assigned/cap*100):0};};
-  const eng=groupLoad(true),office=groupLoad(false),engineerTotal=state.people.filter(person=>person.engineer==="예").length,engineerAvailable=state.people.filter(person=>person.engineer==="예"&&availability(person)).length;
+  const eng=groupLoad(true),office=groupLoad(false),engineerTotal=state.people.filter(person=>person.engineer==="예"&&schedulingEnabled(person)).length,engineerAvailable=state.people.filter(person=>person.engineer==="예"&&availability(person)).length;
   const metrics=[["가용 엔지니어",engineerAvailable+" / "+engineerTotal],["엔지니어 부하율",eng.rate+"%"],["사무직 부하율",office.rate+"%"],["주간 가용 시간",formatCapacity(net)],["가용 시간 초과",over+"명"]];
   const metricWidth=(width-edge*2-40)/5;
   metrics.forEach(([label,value],index)=>{
@@ -842,7 +844,7 @@ function downloadFile(file,name) {
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function openWeeklyReport() {
-  const report=weeklyReport(monday(selectedDate));
+  const report=weeklyReport(weekStart(selectedDate));
   editor.classList.add("report-dialog");
   editor.innerHTML='<div class="dialog-head"><h2 id="editor-title">관리자용 주간 방문 리포트</h2>'+btn("닫기","close-dialog")+'</div>'
     +'<form id="report-form" class="report-export" data-start="'+report.start+'">'+field("reportEmail","관리자 이메일","","email","required")+'<p>'+h(report.subject+" · "+report.summary)+'</p><div class="report-tables">'+reportTables(report)+'</div>'
@@ -851,7 +853,7 @@ function openWeeklyReport() {
   applyLanguage();editor.showModal();
 }
 function openReminder() {
-  const limit = addDays(monday(today()),7);
+  const limit = addDays(weekStart(today()),7);
   const count = state.changes.filter(change=>change.status==="진행 중"&&change.due<limit).length;
   editor.innerHTML = '<div class="dialog-head"><h2 id="editor-title">주간 알림 메일 미리보기</h2>'+btn("닫기","close-dialog")+'</div>'
     +'<p class="dialog-copy">발송 일정  매주 월요일 오전 9시 (한국 시간)\n받는 사람  사무직 업무 담당자\n제목  [주간 변화관리] 미완료 항목을 검토해 주세요\n\n검토 기한이 지났거나 이번 주에 도래하는 미완료 항목은 '+count+'건입니다.</p>'
@@ -1236,7 +1238,7 @@ function gulfSampleSlots() {
   return visits;
 }
 function presetFieldMapRange(mode,date) {
-  const start=mode==="month"?monthStart(date):monday(date);
+  const start=mode==="month"?monthStart(date):weekStart(date);
   return {start,end:mode==="month"?addDays(moveMonth(start,1),-1):addDays(start,6)};
 }
 function engineerMapSlots({start,end},engineers,personId,slots=state.slots) {
@@ -1456,7 +1458,7 @@ function fieldMap() {
     return;
   }
   const {start,end}=fieldMapRange||presetFieldMapRange(fieldMapMode,selectedDate);
-  const people=fieldMapSource==='example'?worldExampleEngineers:fieldMapSample?gulfSampleEngineers:state.people.filter(person=>fieldMapSource==='reported'||person.engineer==="예");
+  const people=fieldMapSource==='example'?worldExampleEngineers:fieldMapSample?gulfSampleEngineers:state.people.filter(person=>fieldMapSource==='reported'||(person.engineer==="예"&&schedulingEnabled(person)));
   const engineers=new Map(people.map(person=>[person.id,personName(person)]));
   const sourceSlots=fieldMapSource==='example'?worldExampleSlots():fieldMapSource==='reported'?(state.fieldReports||[]).map(report=>{
     const timestamp=new Date(report.location?.capturedAt||report.submittedAt);
@@ -1464,7 +1466,7 @@ function fieldMap() {
     return {...report,date:registeredDate,endDate:registeredDate,time:report.location?.captureTime||report.time||'',latitude:report.location?.latitude??null,longitude:report.location?.longitude??null,mapLabel:report.site||report.name,registeredLocation:report.location,reportSubmittedAt:report.submittedAt};
   }):fieldMapSample?gulfSampleSlots():state.slots;
   let matches=fieldMapSource==='example'?sourceSlots:engineerMapSlots({start,end},engineers,fieldMapPerson,sourceSlots);
-  if(fieldMapSource==='reported'){const recent=new Map();for(const report of matches){const previous=recent.get(report.person);if(!previous||(report.registeredLocation?.capturedAt||report.reportSubmittedAt||'')>(previous.registeredLocation?.capturedAt||previous.reportSubmittedAt||''))recent.set(report.person,report);}matches=[...recent.values()].sort((a,b)=>personName(state.people.find(p=>p.id===a.person)).localeCompare(personName(state.people.find(p=>p.id===b.person))));}
+  if(fieldMapSource==='reported'){const recent=new Map();for(const report of matches){const previous=recent.get(report.person);const currentHas=!!coordinates(report.latitude,report.longitude),previousHas=!!previous&&!!coordinates(previous.latitude,previous.longitude);if(!previous||(currentHas&&!previousHas)||(currentHas===previousHas&&((report.registeredLocation?.capturedAt||report.reportSubmittedAt||'')>(previous.registeredLocation?.capturedAt||previous.reportSubmittedAt||'')||((report.registeredLocation?.capturedAt||'')===(previous.registeredLocation?.capturedAt||'')&&(report.reportSubmittedAt||'')>(previous.reportSubmittedAt||'')))))recent.set(report.person,report);}matches=[...recent.values()].sort((a,b)=>personName(state.people.find(p=>p.id===a.person)).localeCompare(personName(state.people.find(p=>p.id===b.person))));}
 
   const groups=new Map();
   let missing=0;
@@ -1753,11 +1755,11 @@ document.addEventListener("click",event=>{
     rangeSelection=undefined;
     const step=action==="prev"?-1:1;
     selectedDate=page==="schedule"&&viewMode==="month"?moveMonth(selectedDate,step):addDays(week,step*7);
-    week=monday(selectedDate); render();
+    week=weekStart(selectedDate); render();
   } else if(action==="view-week"||action==="view-month") {
     rangeSelection=undefined;
     viewMode=action==="view-month"?"month":"week";
-    week=monday(selectedDate); schedule(); document.querySelector('[data-action="'+action+'"]').focus();
+    week=weekStart(selectedDate); schedule(); document.querySelector('[data-action="'+action+'"]').focus();
   } else if(action==="scope-team"||action==="scope-mine") {
     scheduleScope=action==="scope-mine"?"mine":"team";
     rangeSelection=undefined;
@@ -1765,9 +1767,9 @@ document.addEventListener("click",event=>{
     schedule(); document.querySelector('[data-action="'+action+'"]').focus();
   } else if(action==="today") {
     rangeSelection=undefined;
-    selectedDate=today(); week=monday(selectedDate); render();
+    selectedDate=today(); week=weekStart(selectedDate); render();
   } else if(action==="select-day") {
-    selectedDate=date; week=monday(date); schedule(); document.querySelector('[data-action="select-day"][data-date="'+date+'"]').focus();
+    selectedDate=date; week=weekStart(date); schedule(); document.querySelector('[data-action="select-day"][data-date="'+date+'"]').focus();
   } else if(action==="context-add"||action==="range-add") {
     const period=action==="context-add"?contextRange:rangeSelection;
     hideCalendarMenu();
@@ -1787,7 +1789,8 @@ document.addEventListener("click",event=>{
   else if(action==="camera-capture") captureCard();
   else if(action==="new-change") openForm("changes");
   else if(action==="new-notice") openForm("notices");
-  else if(action==="new-account"&&role==="admin") openForm("accounts");
+  else if(action==="new-account"&&role==="admin") openM365UserPicker();
+  else if(action==="m365-settings"&&role==="admin") openM365Settings();
   else if(action==="new-person"&&role==="admin") openForm("people");
   else if(action==="reminder") openReminder();
   else if(action==="weekly-report") openWeeklyReport();
@@ -1848,7 +1851,7 @@ editor.addEventListener("submit",event=>{
     if(!data.person||!data.date||!data.endDate||data.endDate<data.date||!Number.isFinite(data.hours)||data.hours<=0||data.hours>24) {toast("엔지니어, 시작일·종료일과 하루 차감 시간을 확인하세요.");return;}
     if(!absencesConflict(data,data)) {toast("차감할 평일이 없습니다. 기간에 주말을 포함해 주세요.");return;}
     if(state.absences.some(row=>row.person===data.person&&row.id!==id&&absencesConflict(row,data))) {toast("차감 날짜가 겹치는 근태가 있습니다. 기존 근태를 열어 수정하세요.");return;}
-    selectedDate=data.date;week=monday(selectedDate);
+    selectedDate=data.date;week=weekStart(selectedDate);
   }
   if(collection==="slots") {
     if(role!=="admin"&&id&&state.slots.find(row=>row.id===id)?.person!==signedInPerson()?.id) {toast("본인 일정만 수정할 수 있습니다.");return;}
@@ -1871,13 +1874,15 @@ editor.addEventListener("submit",event=>{
       data.compressorCount=count;
     }else data.compressorCount=null;
     data.hours=Number(data.hours);
-    if(!data.person||!data.date||!data.endDate||data.endDate<data.date||!data.time||!Number.isFinite(data.hours)||data.hours<=0) {toast("엔지니어, 시작일·종료일과 하루 예약 시간을 확인하세요.");return;}
+    if(!data.person||!data.date||!data.endDate||data.endDate<data.date||!data.time||!Number.isSafeInteger(data.hours)||data.hours<1||data.hours>24) {toast(mapText("엔지니어·기간과 하루 업무시간(1~24시간 정수)을 확인하세요.","Check the assignee, dates and whole-number daily hours from 1 to 24."));return;}
     const [hour,minute]=data.time.split(":").map(Number);
     if(hour+minute/60+data.hours>24) {toast("자정을 넘기는 일정은 날짜별로 나누어 등록하세요."); return;}
-    rangeSelection=undefined; week=monday(data.date); selectedDate=data.date;
+    rangeSelection=undefined; week=weekStart(data.date); selectedDate=data.date;
   }
   if(collection==="accounts") {
     data.email=data.email.toLowerCase();
+    data.showOnSchedule=data.showOnSchedule==='1';data.weeklyCapacity=Number(data.weeklyCapacity);
+    if(!Number.isFinite(data.weeklyCapacity)||data.weeklyCapacity<0||data.weeklyCapacity>168){toast(mapText('주간 가용 시간을 확인하세요.','Check weekly capacity.'));return;}
     if(state.accounts.some(account=>account.email.toLowerCase()===data.email&&account.id!==id)) {toast("같은 로그인 ID가 이미 있습니다."); return;}
     if(id==="a0"&&data.role!=="admin") {toast("이 예시에서는 기본 운영 관리자를 유지합니다."); return;}
     state.log.unshift({name:data.name,role:data.role,time:new Date().toLocaleString("ko-KR")});
@@ -1892,9 +1897,9 @@ editor.addEventListener("submit",event=>{
       toast("이 로그인 계정에 연결된 인원이 이미 등록되어 있습니다.");return;
     }
   }
-  const record={...data,id:id||(crypto.randomUUID?.()??String(Date.now())+"-"+Math.random().toString(36).slice(2))};
+  const record={...(id?state[collection].find(row=>row.id===id)||{}:{}),...data,id:id||(crypto.randomUUID?.()??String(Date.now())+"-"+Math.random().toString(36).slice(2))};
   state[collection]=id ? state[collection].map(row=>row.id===id?record:row) : [...state[collection],record];
-  save(); editor.close(); render(); toast("미리보기에 저장했습니다.");
+  save(); editor.close(); render(); toast("저장했습니다.");
 });
 
 // Power Desk interface, dashboard, backup and installable web app.
@@ -1912,11 +1917,12 @@ function dashboard(){
   const go=(target,label)=>canOpen(target)?'<button class="text-link" data-app-action="navigate" data-target="'+target+'">'+label+' '+icon('arrow')+'</button>':'';
   const stats=[[ui('활성 엔지니어','Active engineers'),state.people.filter(p=>p.engineer==='예'&&availability(p)).length,ui('현장 배정 가능한 인원','Available for assignments'),'users','teal','schedule'],[ui('엔지니어 부하율','Engineer utilization'),load+'%',assigned+' / '+capacity+'h','changes','blue','schedule'],[ui('오늘의 일정','Today’s assignments'),todays.length,ui('엔지니어 · 사무직','Engineers and office staff'),'calendar','purple','schedule'],[ui('검토할 변경 사항','Open changes'),pending.length,ui('진행 중인 조치 항목','Actions in progress'),'clock','amber','changes'],[ui('가용 시간 초과','Over capacity'),report.over,ui('근태 반영 기준','Attendance-adjusted'),'shield','red','schedule']];
   const statHtml=stats.map(([label,value,copy,ico,color,target])=>'<div class="metric dash-metric '+color+'"><span class="metric-icon">'+icon(ico)+'</span><div><small>'+label+'</small><strong>'+value+'</strong><small>'+copy+'</small></div></div>').join('');
-  const chartRows=report.dates.slice(0,5).map((d,i)=>{const sum=report.byPerson.reduce((s,p)=>s+p.slots.filter(x=>x.date===d).reduce((a,x)=>a+x.hours,0),0);return '<div class="chart-column"><span class="chart-value">'+sum+'h</span><div class="chart-track"><div class="chart-bar '+(d===today()?'is-today':'')+'" style="height:'+Math.max(3,Math.min(100,sum/72*100))+'%"></div></div><span>'+ui(['월','화','수','목','금'][i],['Mon','Tue','Wed','Thu','Fri'][i])+'</span><small>'+shortDay(d)+'</small></div>';}).join('');
+  const chartMaximum=Math.max(1,...report.dates.map(d=>report.byPerson.reduce((sum,p)=>sum+p.slots.filter(x=>x.date===d).reduce((s,x)=>s+x.hours,0),0)));
+  const chartRows=report.dates.map((d,i)=>{const sum=report.byPerson.reduce((s,p)=>s+p.slots.filter(x=>x.date===d).reduce((a,x)=>a+x.hours,0),0);return '<div class="chart-column"><span class="chart-value">'+sum+'h</span><div class="chart-track"><div class="chart-bar '+(d===today()?'is-today':'')+'" style="height:'+Math.max(3,Math.min(100,sum/chartMaximum*100))+'%"></div></div><span>'+ui(['일','월','화','수','목','금','토'][i],['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i])+'</span><small>'+shortDay(d)+'</small></div>';}).join('');
   const teamRows=engineers.slice(0,6).map(p=>{const ratio=p.available?Math.round(p.hours/p.available*100):0;return '<div class="workload-row"><span class="avatar">'+h(personName(p)[0])+'</span><div class="workload-name"><strong>'+h(personName(p))+'</strong><small>'+p.hours+' / '+p.available+'h</small></div><div class="workload-progress"><span>'+ratio+'%</span><div class="bar '+(ratio>100?'over':'')+'"><b style="width:'+Math.min(100,ratio)+'%"></b></div></div></div>';}).join('');
   const scheduleRows=todays.slice(0,5).map(s=>'<div class="activity-row"><span class="time-chip">'+h(s.time)+'</span><div><strong>'+h(s.name)+'</strong><small>'+h(personName(state.people.find(p=>p.id===s.person)))+' · '+h(s.site||s.type)+'</small></div><span class="pill gray">'+s.hours+'h</span>'+(canOpen('schedule')?'<button class="row-open" data-action="edit-slot" data-id="'+h(s.id)+'" aria-label="'+h(s.name)+' '+ui('열기','Open')+'">'+icon('arrow')+'</button>':'')+'</div>').join('');
   const changeRows=pending.slice(0,4).map(c=>'<div class="activity-row"><span class="change-bullet '+(c.due<today()?'late':'')+'">'+icon('changes')+'</span><div><strong>'+h(c.name)+'</strong><small>'+ui('검토 기한 ','Review by ')+h(c.due)+'</small></div><span class="pill '+(c.due<today()?'warn':'gray')+'">'+ui(c.due<today()?'기한 경과':'진행 중',c.due<today()?'Overdue':'Open')+'</span></div>').join('');
-  screen.innerHTML=heading(ui('운영 대시보드','Operations dashboard'),ui('일정, 부하율 및 주요 업무 현황을 확인합니다.','Review schedules, workload and key actions.'),'<span class="dashboard-date">'+icon('calendar')+h(dateLabel)+'</span>')+'<div class="metrics five">'+statHtml+'</div><div class="attention-strip">'+(canOpen('schedule')?'<button class="attention red" data-app-action="navigate" data-target="schedule">'+icon('shield')+ui('가용 시간 초과 ','Over capacity: ')+report.over+ui('명 · 배정 확인',' · Review assignments')+icon('arrow')+'</button>':'')+(canOpen('changes')?'<button class="attention amber" data-app-action="navigate" data-target="changes">'+icon('clock')+ui('검토 기한 경과 ','Overdue reviews: ')+overdue.length+ui('건 · 조치 확인',' · Review actions')+icon('arrow')+'</button>':'')+'</div><div class="dashboard-grid"><div class="panel"><div class="toolbar"><div><h2>'+ui('주간 업무 배정','Weekly assignments')+'</h2></div><small>'+shortDay(week)+' – '+shortDay(addDays(week,4))+'</small></div><div class="weekly-chart" role="img" aria-label="'+ui('요일별 주간 배정 시간','Daily assigned hours')+'">'+chartRows+'</div><div class="chart-summary"><div><strong>'+report.hours+'h</strong><small>'+ui('이번 주 배정','Assigned this week')+'</small></div><div><strong>'+report.net+'h</strong><small>'+ui('근태 반영 가용','Available after leave')+'</small></div><div><strong>'+state.contacts.length+'</strong><small>'+ui('고객 연락처','Customer contacts')+'</small></div></div></div><div class="panel"><div class="toolbar"><div><h2>'+ui('엔지니어 부하 현황','Engineer workload')+'</h2></div>'+go('schedule',ui('전체 보기','View all'))+'</div>'+teamRows+'</div><div class="panel"><div class="toolbar"><div><h2>'+ui('오늘의 일정','Today’s schedule')+' <span class="count-subtle">'+todays.length+'</span></h2></div>'+go('schedule',ui('일정 보기','View schedule'))+'</div>'+(scheduleRows||'<div class="empty">'+icon('calendar')+'<p>'+ui('오늘 배정된 일정이 없습니다.','No assignments today.')+'</p></div>')+'</div><div class="panel"><div class="toolbar"><div><h2>'+ui('확인이 필요한 변경','Changes to review')+'</h2></div>'+go('changes',ui('전체 보기','View all'))+'</div>'+(canOpen('changes')?(changeRows||'<p class="empty">'+ui('검토할 항목이 없습니다.','Nothing to review.')+'</p>'):'<p class="empty">'+ui('변화관리 조회 권한이 없습니다.','Change management access is restricted.')+'</p>')+'</div><div class="panel notice-panel"><div class="toolbar"><div><h2>'+ui('팀 공지사항','Team updates')+'</h2></div>'+go('notices',ui('공지 보기','View notices'))+'</div>'+(canOpen('notices')?shownNotices.map(n=>'<article class="dashboard-notice"><span class="notice-icon">'+icon('notice')+'</span><div><strong>'+h(n.title)+'</strong><p>'+h(n.body)+'</p><small>'+h(n.startDate)+' · '+h(n.author)+'</small></div><span class="pill">'+ui(n.pinned?'중요':'게시',n.pinned?'Pinned':'Published')+'</span></article>').join(''):'<p class="empty">'+ui('공지 조회 권한이 없습니다.','Notice access is restricted.')+'</p>')+'</div></div>';
+  screen.innerHTML=heading(ui('운영 대시보드','Operations dashboard'),ui('일정, 부하율 및 주요 업무 현황을 확인합니다.','Review schedules, workload and key actions.'),'<span class="dashboard-date">'+icon('calendar')+h(dateLabel)+'</span>')+'<div class="metrics five">'+statHtml+'</div><div class="attention-strip">'+(canOpen('schedule')?'<button class="attention red" data-app-action="navigate" data-target="schedule">'+icon('shield')+ui('가용 시간 초과 ','Over capacity: ')+report.over+ui('명 · 배정 확인',' · Review assignments')+icon('arrow')+'</button>':'')+(canOpen('changes')?'<button class="attention amber" data-app-action="navigate" data-target="changes">'+icon('clock')+ui('검토 기한 경과 ','Overdue reviews: ')+overdue.length+ui('건 · 조치 확인',' · Review actions')+icon('arrow')+'</button>':'')+'</div><div class="dashboard-grid"><div class="panel"><div class="toolbar"><div><h2>'+ui('주간 업무 배정','Weekly assignments')+'</h2></div><small>'+shortDay(week)+' – '+shortDay(addDays(week,6))+'</small></div><div class="weekly-chart" role="img" aria-label="'+ui('요일별 주간 배정 시간','Daily assigned hours')+'">'+chartRows+'</div><div class="chart-summary"><div><strong>'+report.hours+'h</strong><small>'+ui('이번 주 배정','Assigned this week')+'</small></div><div><strong>'+report.net+'h</strong><small>'+ui('근태 반영 가용','Available after leave')+'</small></div><div><strong>'+state.contacts.length+'</strong><small>'+ui('고객 연락처','Customer contacts')+'</small></div></div></div><div class="panel"><div class="toolbar"><div><h2>'+ui('엔지니어 부하 현황','Engineer workload')+'</h2></div>'+go('schedule',ui('전체 보기','View all'))+'</div>'+teamRows+'</div><div class="panel"><div class="toolbar"><div><h2>'+ui('오늘의 일정','Today’s schedule')+' <span class="count-subtle">'+todays.length+'</span></h2></div>'+go('schedule',ui('일정 보기','View schedule'))+'</div>'+(scheduleRows||'<div class="empty">'+icon('calendar')+'<p>'+ui('오늘 배정된 일정이 없습니다.','No assignments today.')+'</p></div>')+'</div><div class="panel"><div class="toolbar"><div><h2>'+ui('확인이 필요한 변경','Changes to review')+'</h2></div>'+go('changes',ui('전체 보기','View all'))+'</div>'+(canOpen('changes')?(changeRows||'<p class="empty">'+ui('검토할 항목이 없습니다.','Nothing to review.')+'</p>'):'<p class="empty">'+ui('변화관리 조회 권한이 없습니다.','Change management access is restricted.')+'</p>')+'</div><div class="panel notice-panel"><div class="toolbar"><div><h2>'+ui('팀 공지사항','Team updates')+'</h2></div>'+go('notices',ui('공지 보기','View notices'))+'</div>'+(canOpen('notices')?shownNotices.map(n=>'<article class="dashboard-notice"><span class="notice-icon">'+icon('notice')+'</span><div><strong>'+h(n.title)+'</strong><p>'+h(n.body)+'</p><small>'+h(n.startDate)+' · '+h(n.author)+'</small></div><span class="pill">'+ui(n.pinned?'중요':'게시',n.pinned?'Pinned':'Published')+'</span></article>').join(''):'<p class="empty">'+ui('공지 조회 권한이 없습니다.','Notice access is restricted.')+'</p>')+'</div></div>';
 }
 function translateAppShell(){
   document.querySelector('.workspace-label').childNodes[1].nodeValue=ui('엔지니어 운영팀 ','Operations team ');
@@ -1939,10 +1945,19 @@ function setupApp(){
 }
 
 function openFieldReport(id){
-  if(!canOpen('fieldMap')||!canOpen('schedule'))return;const report=(state.fieldReports||[]).find(r=>r.id===id);if(!report){toast(mapText('등록 내역을 찾지 못했습니다.','Registration not found.'));return;}const config=window.EngineerDeskData.visitTypes[report.type];const person=state.people.find(p=>p.id===report.person);const rows=[[mapText('등록자','Registrant'),personName(person)],[mapText('방문 유형','Visit type'),report.type],[config?mapText(...config.title):mapText('업무명','Work title'),report.name],[mapText('업무 기간','Work period'),dateRangeLabel(report.date,report.endDate||report.date)],[mapText('시작 시각','Start time'),report.time],[mapText('하루 업무 시간','Hours per day'),report.hours+'h'],...(config?.fields||[]).filter(([key])=>report[key]!==''&&report[key]!=null).map(([key,ko,en])=>[mapText(ko,en),report[key]]),[mapText('메모','Notes'),report.notes||'—']];const point=coordinates(report.location?.latitude,report.location?.longitude);rows.push([mapText('등록 위치','Reported location'),point?point.lat.toFixed(6)+', '+point.lng.toFixed(6):mapText('위치 미등록','No location')],[mapText('위치 기록 시각','Location captured at'),report.location?new Date(report.location.capturedAt).toLocaleString(language==='en'?'en-US':'ko-KR'):'—'],[mapText('위치 정확도','Location accuracy'),report.location?Math.round(Number(report.location.accuracy))+'m':'—']);showAppDialog(mapText('현장 등록 상세','Field registration'),'<p class="report-detail-note">'+mapText('이 위치는 등록 시점에 한 번 기록한 값이며 실시간 위치가 아닙니다.','This position was captured once at registration, not tracked live.')+'</p>'+rows.map(([label,value])=>'<div class="report-detail-row"><span>'+h(label)+'</span><strong>'+h(value)+'</strong></div>').join(''));
+  if(!canOpen('fieldMap')||!canOpen('schedule'))return;const report=(state.fieldReports||[]).find(r=>r.id===id);if(!report){toast(mapText('등록 내역을 찾지 못했습니다.','Registration not found.'));return;}const config=window.EngineerDeskData.visitTypes[report.type];const person=state.people.find(p=>p.id===report.person);const rows=[[mapText('등록자','Registrant'),personName(person)],[mapText('방문 유형','Visit type'),report.type],[config?mapText(...config.title):mapText('업무명','Work title'),report.name],[mapText('업무 기간','Work period'),dateRangeLabel(report.date,report.endDate||report.date)],[mapText('시작 시각','Start time'),report.time],[mapText('하루 업무 시간','Hours per day'),report.hours+'h'],...(config?.fields||[]).filter(([key])=>report[key]!==''&&report[key]!=null).map(([key,ko,en])=>[mapText(ko,en),report[key]]),[mapText('메모','Notes'),report.notes||'—']];const point=coordinates(report.location?.latitude,report.location?.longitude);rows.push([mapText('등록 위치','Reported location'),point?point.lat.toFixed(6)+', '+point.lng.toFixed(6):mapText('위치 미등록','No location')],[mapText('위치 기록 시각','Location captured at'),report.location?new Date(report.location.capturedAt).toLocaleString(language==='en'?'en-US':'ko-KR'):'—'],[mapText('위치 정확도','Location accuracy'),report.location?Math.round(Number(report.location.accuracy))+'m':'—']);showAppDialog(mapText('현장 등록 상세','Field registration'),(report.nameplate?.photoId?'<div class="report-photo-actions"><button type="button" data-view-nameplate="'+h(report.nameplate.photoId)+'">'+mapText('명판 사진 보기','View nameplate photo')+'</button><small>'+h(mapText('사진 연결 시리얼: ','Photo-linked serial: ')+(report.nameplate.serial||report.equipmentSerial||'—'))+'</small></div>':'')+'<p class="report-detail-note">'+mapText('이 위치는 등록 시점에 한 번 기록한 값이며 실시간 위치가 아닙니다.','This position was captured once at registration, not tracked live.')+'</p>'+rows.map(([label,value])=>'<div class="report-detail-row"><span>'+h(label)+'</span><strong>'+h(value)+'</strong></div>').join(''));
 }
-window.addEventListener('storage',event=>{if(event.key!==storageKey)return;state=load();if(!editor.open)render();else toast(mapText('다른 화면의 등록 내용이 반영되었습니다.','Registrations from another screen have been loaded.'));});
+window.addEventListener('storage',event=>{if(event.key!==storageKey)return;state=window.EngineerDeskData.normalize(load());if(!editor.open)render();else toast(mapText('다른 화면의 등록 내용이 반영되었습니다.','Registrations from another screen have been loaded.'));});
 document.addEventListener('click',event=>{const button=event.target.closest('[data-report-detail]');if(button)openFieldReport(button.dataset.reportDetail);});
+
+document.addEventListener('change',event=>{const accountId=event.target.dataset?.scheduleAccount;if(!accountId||role!=='admin')return;const account=state.accounts.find(a=>a.id===accountId);if(!account)return;if(account.role==='none'||account.accountEnabled===false){render();return;}account.showOnSchedule=event.target.checked;state=window.EngineerDeskData.normalize(state);save();render();toast(mapText(accountName(account)+(account.showOnSchedule?' 님을 일정·부하율에 표시합니다.':' 님의 일정·부하율 표시를 해제했습니다.'),accountName(account)+(account.showOnSchedule?' is included in schedules.':' is hidden from schedules.')));});
+
+function m365UiError(error){const code=error?.code||error?.errorCode||'';if(['NOT_CONFIGURED','INVALID_CONFIG','CONFIG_UNAVAILABLE'].includes(code))return mapText('조직의 공개 Tenant ID와 Client ID 연결 설정이 필요합니다. 암호나 클라이언트 시크릿은 입력하지 않습니다.','Configure the organization’s public tenant/client IDs. Do not enter passwords or client secrets.');if(['DIRECTORY_PERMISSION_REQUIRED','DIRECTORY_CONSENT_REQUIRED','GRAPH_FORBIDDEN','SIGN_IN_REQUIRED'].includes(code))return mapText('M365 연결과 Microsoft Graph User.Read.All 권한을 확인하세요. 조직 관리자 승인이 필요할 수 있습니다.','Check Microsoft sign-in and delegated User.Read.All permissions. Tenant administrator consent may be required.');if(code==='INVALID_COMPANIES')return mapText('한화파워 회사명 항목을 한 개 이상 선택하세요.','Select at least one Hanwha Power company alias.');if(code==='POPUP_BLOCKED')return mapText('Microsoft 로그인 팝업을 허용한 뒤 다시 연결하세요.','Allow the Microsoft sign-in popup and reconnect.');if(code==='SIGN_IN_CANCELLED')return mapText('M365 연결을 취소했습니다.','Microsoft sign-in was cancelled.');return mapText('M365 작업을 완료하지 못했습니다. 연결 설정·권한·네트워크를 확인하세요.','Microsoft 365 operation failed. Check public configuration, permissions and connectivity.')+(code?' ('+h(code)+')':'');}
+function openM365Settings(){if(role!=='admin')return;const api=window.PowerDeskM365;const cfg=api?.getConfig?.()||{tenantId:'',clientId:'',companyNames:['한화파워','Hanwha Power','Hanwha Power Co., Ltd.','한화파워시스템','Hanwha Power Systems'],redirectUriAbsolute:new URL('./auth.html',location.href).href};const aliases=['한화파워','Hanwha Power','Hanwha Power Co., Ltd.','한화파워시스템','Hanwha Power Systems'];showAppDialog(mapText('M365 연결 설정','M365 connection settings'),'<p class="registry-note">'+mapText('조직이 승인한 Power Desk용 Entra 앱의 공개 식별자만 입력합니다. 이 설정만으로 권한이 부여되지는 않습니다.','Use public identifiers for the organization-approved Power Desk Entra app. This configuration does not grant permissions.')+'</p><form id="m365-settings-form"><div class="form-grid"><label class="field full">Tenant ID<input id="m365-tenant" type="text" value="'+h(cfg.tenantId)+'" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off"></label><label class="field full">Client ID<input id="m365-client" type="text" value="'+h(cfg.clientId)+'" placeholder="00000000-0000-0000-0000-000000000000" autocomplete="off"></label></div><fieldset class="m365-company-fields"><legend>'+mapText('한화파워 회사명 필터','Hanwha Power company filters')+'</legend>'+aliases.map(alias=>'<label class="permission"><input type="checkbox" name="m365Company" value="'+h(alias)+'"'+(cfg.companyNames.includes(alias)?' checked':'')+'>'+h(alias)+'</label>').join('')+'</fieldset><p class="registry-note">SPA Redirect URI<br><strong>'+h(cfg.redirectUriAbsolute)+'</strong><br>'+mapText('Microsoft Graph 위임 권한: User.Read, User.Read.All. 조직 관리자 승인과 SPA 리디렉션 등록이 필요합니다.','Delegated permissions: User.Read and User.Read.All. Administrator consent and an Entra SPA redirect registration are required.')+'</p><p id="m365-settings-status" class="registry-note" role="status"></p><div class="form-actions"><button type="submit" class="primary">'+mapText('설정 저장','Save settings')+'</button></div></form>');document.querySelector('#m365-settings-form').addEventListener('submit',async event=>{event.preventDefault();const status=document.querySelector('#m365-settings-status');if(!api){status.textContent=mapText('M365 연결 모듈이 아직 로드되지 않았습니다.','The M365 connector is not loaded.');return;}try{api.configure({tenantId:document.querySelector('#m365-tenant').value,clientId:document.querySelector('#m365-client').value,companyNames:[...document.querySelectorAll('[name=m365Company]:checked')].map(e=>e.value)});status.textContent=mapText('연결 설정을 확인하고 있습니다…','Checking public configuration…');const ready=await api.ready();status.textContent=ready?mapText('설정을 저장했습니다. M365 사용자 등록에서 연결 버튼을 누르세요.','Settings saved. Use the sign-in button in M365 user registration.'):mapText('M365는 비활성 상태입니다. 실제 연결을 위해 조직 앱 식별자가 필요합니다.','M365 is disabled. Organization app identifiers are required.');}catch(error){status.textContent=m365UiError(error);}});}
+function openM365UserPicker(){if(role!=='admin')return;const api=window.PowerDeskM365;let results=[],selected=null,readyForSignIn=false;showAppDialog(mapText('한화파워 M365 사용자 등록','Register Hanwha Power M365 user'),'<p class="registry-note">'+mapText('M365에서 한화파워 소속이 확인되는 계정을 검색·선택합니다. 이름이나 UPN을 임의로 새로 만들어 등록하지 않습니다.','Search and select an account verified as Hanwha Power in Microsoft 365. Names and UPNs are not manually invented.')+'</p><div class="m365-toolbar"><button type="button" id="m365-signin" disabled>'+mapText('M365 연결','Connect M365')+'</button><button type="button" id="m365-open-settings">'+mapText('연결 설정','Connection settings')+'</button></div><p id="m365-picker-status" class="registry-note" role="status">'+mapText('연결 설정을 확인하고 있습니다…','Checking public configuration…')+'</p><div class="m365-search-row"><input id="m365-search" type="search" aria-label="'+mapText('M365 인원 검색','Search M365 users')+'" placeholder="'+mapText('이름 또는 회사 UPN · 2자 이상','Name or company UPN · at least 2 characters')+'"><button type="button" id="m365-search-button" disabled>'+mapText('검색','Search')+'</button></div><label class="field">'+mapText('M365 인원 선택','Select M365 user')+'<select id="m365-result" disabled><option value="">'+mapText('M365 연결 후 검색하세요','Connect to M365 and search')+'</option></select></label><div id="m365-selected-profile" class="registry-note"></div><div class="form-grid"><label class="field">'+mapText('Power Desk 역할','Power Desk role')+'<select id="m365-role">'+options(Object.entries(roles),'engineer')+'</select></label><label class="field">'+mapText('일정 그룹','Schedule group')+'<select id="m365-group">'+options([['engineer',mapText('엔지니어','Engineer')],['office',mapText('사무직','Office')]],'engineer')+'</select></label><label class="field">'+mapText('주간 가용 시간','Weekly capacity')+'<input id="m365-capacity" type="number" min="0" max="168" step="0.01" value="40"></label><label class="permission"><input id="m365-show-schedule" type="checkbox">'+mapText('일정·부하율 표시','Show schedule / utilization')+'</label></div><div class="form-actions"><button type="button" id="m365-register" class="primary" disabled>'+mapText('사용자 등록','Register user')+'</button></div>');const status=document.querySelector('#m365-picker-status'),connect=document.querySelector('#m365-signin'),searchButton=document.querySelector('#m365-search-button'),select=document.querySelector('#m365-result'),register=document.querySelector('#m365-register');document.querySelector('#m365-open-settings').addEventListener('click',()=>{document.querySelector('#app-dialog').close();openM365Settings();});if(api)api.ready().then(ready=>{readyForSignIn=ready;connect.disabled=!ready;status.textContent=ready?mapText('M365 연결 버튼을 눌러 로그인·조회 권한을 확인하세요.','Sign in with the M365 button to authorize directory lookup.'):mapText('M365 미연결 · 먼저 조직 앱의 Tenant ID와 Client ID를 설정하세요.','M365 is not connected. Configure the organization app tenant/client IDs first.');}).catch(error=>status.textContent=m365UiError(error));else status.textContent=mapText('M365 연결 모듈을 불러오지 못했습니다.','The M365 connector is unavailable.');connect.addEventListener('click',()=>{if(!api||!readyForSignIn)return;connect.disabled=true;status.textContent=mapText('Microsoft 로그인과 권한을 확인하고 있습니다…','Checking Microsoft sign-in and consent…');api.signIn().then(account=>{status.textContent=mapText('연결됨: ','Connected: ')+account.username;searchButton.disabled=false;}).catch(error=>{status.textContent=m365UiError(error);searchButton.disabled=true;}).finally(()=>connect.disabled=false);});searchButton.addEventListener('click',async()=>{searchButton.disabled=true;register.disabled=true;selected=null;try{status.textContent=mapText('한화파워 소속 인원을 검색하고 있습니다…','Searching Hanwha Power members…');results=await api.searchUsers(document.querySelector('#m365-search').value);select.innerHTML='<option value="">'+mapText('계정을 선택하세요','Choose an account')+'</option>'+results.map((user,index)=>'<option value="'+index+'">'+h(user.displayName+' · '+user.userPrincipalName)+'</option>').join('');select.disabled=!results.length;status.textContent=mapText(results.length+'명 조회됨 · 회사명과 조직 계정이 확인되는 인원만 표시합니다.',results.length+' results · Only eligible company members are shown.');}catch(error){status.textContent=m365UiError(error);select.innerHTML='<option value="">'+mapText('검색 결과 없음','No search results')+'</option>';select.disabled=true;}finally{searchButton.disabled=false;}});select.addEventListener('change',()=>{selected=select.value===''?null:results[Number(select.value)];register.disabled=!selected;const detail=document.querySelector('#m365-selected-profile');detail.textContent=selected?[selected.displayName,selected.userPrincipalName,selected.companyName,selected.department,selected.jobTitle].filter(Boolean).join(' · '):'';if(selected){const existing=state.accounts.find(a=>a.m365Id===selected.id||a.email?.toLowerCase()===selected.userPrincipalName.toLowerCase()||a.email?.toLowerCase()===selected.mail.toLowerCase());if(existing){document.querySelector('#m365-role').value=existing.role;document.querySelector('#m365-group').value=existing.scheduleGroup||'engineer';document.querySelector('#m365-capacity').value=existing.weeklyCapacity??40;document.querySelector('#m365-show-schedule').checked=existing.showOnSchedule===true;}}});register.addEventListener('click',()=>{if(!selected||!api?.isEligible(selected)||!selected.id||!selected.displayName||!selected.userPrincipalName){status.textContent=mapText('M365에서 확인한 한화파워 계정을 선택하세요.','Select a verified Hanwha Power M365 account.');return;}const capacity=Number(document.querySelector('#m365-capacity').value);if(!Number.isFinite(capacity)||capacity<0||capacity>168){status.textContent=mapText('주간 가용 시간을 확인하세요.','Check weekly capacity.');return;}const existing=state.accounts.find(a=>a.m365Id===selected.id||a.email?.toLowerCase()===selected.userPrincipalName.toLowerCase()||a.email?.toLowerCase()===selected.mail.toLowerCase());const account={...existing,id:existing?.id||'m365-'+selected.id,m365Id:selected.id,source:'m365',name:selected.displayName,nameKo:selected.displayName,nameEn:selected.displayName,email:selected.userPrincipalName.toLowerCase(),mail:selected.mail,companyName:selected.companyName,department:selected.department,jobTitle:selected.jobTitle,accountEnabled:selected.accountEnabled,role:document.querySelector('#m365-role').value,scheduleGroup:document.querySelector('#m365-group').value,weeklyCapacity:capacity,showOnSchedule:document.querySelector('#m365-show-schedule').checked};if(existing)state.accounts=state.accounts.map(a=>a.id===existing.id?account:a);else state.accounts.push(account);state=window.EngineerDeskData.normalize(state);state.log.unshift({name:account.name,role:account.role,time:new Date().toLocaleString(language==='en'?'en-US':'ko-KR')});if(save()){document.querySelector('#app-dialog').close();render();toast(mapText('M365 사용자 정보를 등록했습니다.','M365 user registered.'));}else status.textContent=mapText('브라우저에 저장하지 못했습니다.','Could not save in the browser.');});}
+
+let reportPhotoRequest=0,reportPhotoObjectURL='';async function viewNameplatePhoto(id){if(!canOpen('fieldMap')||!canOpen('schedule'))return;const request=++reportPhotoRequest;showAppDialog(mapText('명판 사진','Nameplate photo'),'<p id="photo-view-status" class="registry-note">'+mapText('이 기기에 저장된 사진을 불러오고 있습니다…','Loading the photo saved in this browser…')+'</p><div id="report-photo-content"></div>');try{const item=await window.PowerDeskMedia.get(id);if(request!==reportPhotoRequest||!document.querySelector('#app-dialog').open||!document.querySelector('#report-photo-content'))return;if(!item?.blob){document.querySelector('#photo-view-status').textContent=mapText('이 기기에 사진 파일이 없습니다. 사진은 등록한 기기의 브라우저에 저장됩니다.','The photo is not on this device. Photos are stored in the browser where they were registered.');return;}if(reportPhotoObjectURL)URL.revokeObjectURL(reportPhotoObjectURL);reportPhotoObjectURL=URL.createObjectURL(item.blob);const target=document.querySelector('#report-photo-content');const image=document.createElement('img');image.className='report-nameplate-image';image.alt=mapText('저장된 장비 명판 사진','Saved equipment nameplate');image.src=reportPhotoObjectURL;target.append(image);const link=document.createElement('a');link.className='mobile-link';link.href=reportPhotoObjectURL;link.download='power-desk-nameplate.jpg';link.textContent=mapText('사진 내려받기','Download photo');target.append(link);document.querySelector('#photo-view-status').textContent=mapText('이 브라우저에 저장된 명판 사진입니다.','Nameplate photo saved in this browser.');}catch(error){if(request===reportPhotoRequest&&document.querySelector('#photo-view-status'))document.querySelector('#photo-view-status').textContent=mapText('사진 저장소를 열지 못했습니다. 브라우저 저장 권한을 확인하세요.','Could not open photo storage. Check browser storage permissions.');}}
+document.addEventListener('click',event=>{const button=event.target.closest('[data-view-nameplate]');if(button)viewNameplatePhoto(button.dataset.viewNameplate);});document.querySelector('#app-dialog').addEventListener('close',()=>{reportPhotoRequest++;if(reportPhotoObjectURL){URL.revokeObjectURL(reportPhotoObjectURL);reportPhotoObjectURL='';}});
 setupApp();
 render();
 

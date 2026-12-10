@@ -1,0 +1,150 @@
+{
+  "syntheticOnly": true,
+  "parserAndMedia": {
+    "parser": [
+      {
+        "input": "SERIAL NO: HX-2026-001",
+        "expected": "HX-2026-001",
+        "actual": "HX-2026-001"
+      },
+      {
+        "input": "Serial Number\nABC12345",
+        "expected": "ABC12345",
+        "actual": "ABC12345"
+      },
+      {
+        "input": "S/N: 12345678",
+        "expected": "12345678",
+        "actual": "12345678"
+      },
+      {
+        "input": "일련번호: KR-12345",
+        "expected": "KR-12345",
+        "actual": "KR-12345"
+      },
+      {
+        "input": "MODEL: HX123\nRATED POWER: 1000 KW\nDATE: 2026-12-10",
+        "expected": "",
+        "actual": ""
+      },
+      {
+        "input": "SERIAL NO: 2026-12-10",
+        "expected": "",
+        "actual": ""
+      },
+      {
+        "input": "S/N: 50 HZ",
+        "expected": "",
+        "actual": ""
+      },
+      {
+        "input": "SERIAL NUMBER: MODEL HX123",
+        "expected": "",
+        "actual": ""
+      },
+      {
+        "input": "SERIAL NO: AA1234\nS/N: BB1234",
+        "expected": "",
+        "actual": ""
+      }
+    ],
+    "prepared": {
+      "width": 2000,
+      "height": 1000,
+      "type": "image/jpeg"
+    },
+    "saved": {
+      "id": "synthetic-test",
+      "bytes": 38843,
+      "width": 2000
+    },
+    "removed": null,
+    "unreadable": "UnreadableImage",
+    "tooLarge": "ImageTooLarge"
+  },
+  "ocr": {
+    "english": {
+      "text": "SERIAL NO: HX-2026-001\nMODEL: FAKE100\n",
+      "serial": "HX-2026-001",
+      "candidates": [
+        "HX-2026-001"
+      ],
+      "confidence": 91
+    },
+    "aborted": "AbortError",
+    "terminated": 2
+  },
+  "verification": "Real Tesseract v6 worker protocol exercised in an isolated browser with in-memory asset substitution. Packaged separate-WASM static URL deployment not end-to-end tested because localhost server was unavailable.",
+  "constraints": [
+    "Device-local same-origin IndexedDB, not encrypted storage.",
+    "No cross-device backend or sync.",
+    "No real attachment photos used.",
+    "Browser storage eviction and private-mode availability remain constraints."
+  ],
+  "files": [
+    {
+      "file": "media-store.js",
+      "bytes": 6933
+    },
+    {
+      "file": "nameplate-ocr.js",
+      "bytes": 7897
+    },
+    {
+      "file": "nameplate-ocr-runtime.js",
+      "bytes": 293
+    },
+    {
+      "file": "ocr-provenance.txt",
+      "bytes": 3188
+    },
+    {
+      "file": "tesseract.min.js",
+      "bytes": 62961
+    },
+    {
+      "file": "tesseract-worker.min.js",
+      "bytes": 111162
+    },
+    {
+      "file": "tesseract-core-lstm.wasm",
+      "bytes": 2871085
+    },
+    {
+      "file": "eng.traineddata.gz",
+      "bytes": 2952873
+    },
+    {
+      "file": "kor.traineddata.gz",
+      "bytes": 1572336
+    },
+    {
+      "file": "tesseract-js-license.txt",
+      "bytes": 11357
+    },
+    {
+      "file": "tesseract-core-license.txt",
+      "bytes": 11358
+    },
+    {
+      "file": "tesseract-traineddata-license.txt",
+      "bytes": 10173
+    },
+    {
+      "file": "tesseract-core-lstm.js",
+      "bytes": 124747
+    },
+    {
+      "file": "tesseract-model-package-license.txt",
+      "bytes": 11357
+    },
+    {
+      "file": "tesseract-bundle-notices.txt",
+      "bytes": 149
+    },
+    {
+      "file": "tesseract-worker-notices.txt",
+      "bytes": 466
+    }
+  ]
+}
