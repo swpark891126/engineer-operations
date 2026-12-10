@@ -734,7 +734,7 @@ function drawDashboard(report) {
   const rect=(x,y,w,height,color)=>{context.fillStyle=color;context.fillRect(x,y,w,height);};
   function put(text,x,y,max,options={}) {
     const {size=14,color="#192c2a",bold=false}=options;
-    context.font=(bold?"700 ":"400 ")+size+'px "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif';
+    context.font=(bold?"700 ":"400 ")+size+'px "Pretendard Variable","Apple SD Gothic Neo",system-ui,sans-serif';
     context.fillStyle=color;
     let value=String(text??"");
     if(language==="en") for(const [ko,en] of [...enText].sort((a,b)=>b[0].length-a[0].length)) value=value.split(ko).join(en);
@@ -1199,7 +1199,10 @@ let fieldMapPerson="";
 let fieldMapMode="week",fieldMapRange,fieldMapAnchor="";
 let fieldMapScale="regional";
 let fieldMapSample=false,fieldMapSavedFilters;
-let fieldMapSource="scheduled";
+let fieldMapSource=(state.fieldReports||[]).length?'reported':'example';
+const worldExampleEngineers=[{id:'example-sangwon',nameKo:'Sangwon',nameEn:'Sangwon'}];
+function worldExampleSlots(){return [{id:'example-pangyo',person:'example-sangwon',date:today(),endDate:today(),time:'09:00',hours:8,name:mapText('판교 예시 위치','Pangyo example location'),type:mapText('예시','Example'),site:mapText('판교 (예시)','Pangyo (example)'),mapLabel:mapText('판교 (예시)','Pangyo (example)'),latitude:37.4000,longitude:127.1000,isExample:true}];}
+
 let disposeFieldMap,disposePickerMap;
 
 const gulfSampleWeek="2026-12-07";
@@ -1441,7 +1444,8 @@ function drawCoordinateMap(host,points,onPick,onSelect,scale) {
   return dispose;
 }
 function mountMap(host,status,points,{onPick,onSelect,scale}={}) {
-  status.textContent="Natural Earth · Saudi administrative boundaries via Highsoft Map Collection";
+  if(!onPick)return window.PowerDeskWorldMap(host,status,points,{onSelect,locale:language});
+  status.textContent=mapText('현장 좌표 선택','Select site coordinates');
   return drawCoordinateMap(host,points,onPick,onSelect,scale);
 }
 
@@ -1452,14 +1456,14 @@ function fieldMap() {
     return;
   }
   const {start,end}=fieldMapRange||presetFieldMapRange(fieldMapMode,selectedDate);
-  const people=fieldMapSample?gulfSampleEngineers:state.people.filter(person=>fieldMapSource==='reported'||person.engineer==="예");
+  const people=fieldMapSource==='example'?worldExampleEngineers:fieldMapSample?gulfSampleEngineers:state.people.filter(person=>fieldMapSource==='reported'||person.engineer==="예");
   const engineers=new Map(people.map(person=>[person.id,personName(person)]));
-  const sourceSlots=fieldMapSource==='reported'?(state.fieldReports||[]).map(report=>{
+  const sourceSlots=fieldMapSource==='example'?worldExampleSlots():fieldMapSource==='reported'?(state.fieldReports||[]).map(report=>{
     const timestamp=new Date(report.location?.capturedAt||report.submittedAt);
     const registeredDate=report.location?.capturedDate||(Number.isFinite(timestamp.getTime())?[timestamp.getFullYear(),String(timestamp.getMonth()+1).padStart(2,'0'),String(timestamp.getDate()).padStart(2,'0')].join('-'):report.date);
     return {...report,date:registeredDate,endDate:registeredDate,time:report.location?.captureTime||report.time||'',latitude:report.location?.latitude??null,longitude:report.location?.longitude??null,mapLabel:report.site||report.name,registeredLocation:report.location,reportSubmittedAt:report.submittedAt};
   }):fieldMapSample?gulfSampleSlots():state.slots;
-  let matches=engineerMapSlots({start,end},engineers,fieldMapPerson,sourceSlots);
+  let matches=fieldMapSource==='example'?sourceSlots:engineerMapSlots({start,end},engineers,fieldMapPerson,sourceSlots);
   if(fieldMapSource==='reported'){const recent=new Map();for(const report of matches){const previous=recent.get(report.person);if(!previous||(report.registeredLocation?.capturedAt||report.reportSubmittedAt||'')>(previous.registeredLocation?.capturedAt||previous.reportSubmittedAt||''))recent.set(report.person,report);}matches=[...recent.values()].sort((a,b)=>personName(state.people.find(p=>p.id===a.person)).localeCompare(personName(state.people.find(p=>p.id===b.person))));}
 
   const groups=new Map();
@@ -1480,8 +1484,9 @@ function fieldMap() {
     let siteIndex="";
     if(point) {
       const key=point.lat+","+point.lng;
-      if(!groups.has(key)) groups.set(key,{point,label:slot.mapLabel||factory,index:groups.size,entries:[]});
+      if(!groups.has(key)) groups.set(key,{point,label:slot.mapLabel||factory,index:groups.size,entries:[],people:[]});
       const group=groups.get(key);
+      if(!group.people.includes(name))group.people.push(name);
       siteIndex=String(group.index);
       group.entries.push('<strong>'+h(factory)+'</strong><br>'
         +[name,period,type,projectCode,projectName,mapText("압축기 "+count+"대","Compressors: "+count)].map(h).join(" · ")
@@ -1492,27 +1497,26 @@ function fieldMap() {
       +'<td>'+h(projectCode)+'</td><td>'+h(projectName)+'</td><td>'+h(count)+'</td>'
       +(fieldMapSource==='reported'?'<td>'+h(captureLabel)+'</td><td>'+h(accuracyLabel)+'</td><td><button type="button" data-report-detail="'+h(slot.id)+'">'+mapText('상세','Details')+'</button></td>':'')+'</tr>';
   }).join("");
-  const points=[...groups.values()].map(group=>({...group,html:group.entries.join("<hr>")+"<br>"
+  const points=[...groups.values()].map(group=>({...group,markerLabel:group.people.join(', ')+' · '+group.label,html:group.entries.join("<hr>")+"<br>"
     +h(group.point.lat.toFixed(6)+", "+group.point.lng.toFixed(6))}));
   const periodButtons=[["week",mapText("주간","Week")],["month",mapText("월간","Month")],["custom",mapText("기간 지정","Custom")]]
     .map(([mode,label])=>'<button type="button" data-map-mode="'+mode+'" aria-pressed="'+(fieldMapMode===mode)+'">'+label+'</button>').join("");
   const scaleButtons=[["regional",mapText("중동 전체","Regional overview")],["gulf",mapText("걸프 확대","Gulf detail")]]
     .map(([scale,label])=>'<button type="button" data-map-scale="'+scale+'" aria-pressed="'+(fieldMapScale===scale)+'">'+label+'</button>').join("");
   const demoButton=fieldMapSample?mapText("실제 일정 보기","View scheduled sites"):mapText("중동 샘플 보기","View Middle East samples");
-  const description=fieldMapSource==='reported'
+  const description=fieldMapSource==='example'?mapText('세계지도에 표시한 Sangwon · 판교 예시입니다. 실제 등록 위치가 아닙니다.','Sangwon · Pangyo sample on the world map, not an actual captured position.'):fieldMapSource==='reported'
     ?mapText('선택 기간 내 등록자별 최근 등록 위치입니다. 위치는 등록 시 1회 수집하며 실시간 위치가 아닙니다.','Latest registration per staff member within the selected period. Captured once, not live tracking.')
     :fieldMapSample?mapText('샘플 데이터 · UAE와 사우디아라비아의 가상 방문 일정입니다.','Sample data · Fictional visits in UAE and Saudi Arabia.'):mapText('선택한 기간의 엔지니어 방문 예정 현장입니다.','Engineers’ scheduled sites for the selected period.');
-  const sourceButtons='<div class="view-toggle" role="group" aria-label="'+mapText('표시 위치','Location source')+'">'+[['scheduled',mapText('예정 현장','Scheduled sites')],['reported',mapText('등록 위치','Reported locations')]].map(([value,label])=>'<button type="button" data-map-source="'+value+'" aria-pressed="'+(fieldMapSource===value)+'">'+label+'</button>').join('')+'</div>';
-  screen.innerHTML=heading(title,description,(fieldMapSource==='scheduled'?btn(demoButton,"map-sample",fieldMapSample?"":"primary"):"")+'<a class="mobile-link" href="./mobile.html">'+mapText('모바일 현장 등록','Mobile field registration')+'</a>')
+  const sourceButtons='<div class="view-toggle" role="group" aria-label="'+mapText('표시 위치','Location source')+'">'+[['example',mapText('Sangwon 예시','Sangwon example')],['scheduled',mapText('예정 현장','Scheduled sites')],['reported',mapText('등록 위치','Reported locations')]].map(([value,label])=>'<button type="button" data-map-source="'+value+'" aria-pressed="'+(fieldMapSource===value)+'">'+label+'</button>').join('')+'</div>';
+  screen.innerHTML=heading(title,description,'<a class="mobile-link" href="./mobile.html">'+mapText('모바일 현장 등록','Mobile field registration')+'</a>')
     +'<div class="map-source-toolbar">'+sourceButtons+'</div>'
-    +'<div class="panel"><div class="field-map-toolbar">'
+    +'<div class="panel"><div class="field-map-toolbar '+(fieldMapSource==='example'?'world-example-toolbar':'')+'">'
     +selectField("mapPerson",fieldMapSource==='reported'?mapText("등록자","Registrant"):mapText("엔지니어","Engineer"),[["",fieldMapSource==='reported'?mapText("모든 등록자","All registrants"):mapText("모든 엔지니어","All engineers")],...engineers],fieldMapPerson)
     +'<div class="field-map-period">'
     +field("mapStart",mapText("시작일","Start date"),start,"date","required")
     +field("mapEnd",mapText("완료일","End date"),end,"date","required")
     +'<div class="view-toggle" role="group" aria-label="'+mapText("지도 조회 기간","Map period")+'">'+periodButtons+'</div></div>'
     +'</div>'
-    +(points.every(({point})=>pointInGulf(point))?'<div class="field-map-scale"><div class="view-toggle" role="group" aria-label="'+mapText("지도 범위","Map extent")+'">'+scaleButtons+'</div></div>':"")
     +'<div id="engineer-site-map" class="site-map"></div><p id="field-map-status" class="muted site-map-status" role="status"></p>'
     +'<p class="footnote">'+(fieldMapSource==='reported'?mapText('등록 위치 '+points.length+'곳 · 최근 등록 '+matches.length+'건','Reported locations: '+points.length+' · Latest registrations: '+matches.length):mapText("현장 "+points.length+"곳 · 일정 "+matches.length+"건",
       "Sites: "+points.length+" · Visits: "+matches.length))
@@ -1539,7 +1543,7 @@ function fieldMap() {
     siteButtons.forEach(button=>button.setAttribute("aria-pressed",String(index!==null&&button.dataset.mapPin===String(index))));
     clearSelection.classList.toggle("hide",index===null);
     selectionStatus.textContent=index===null?"":points[index].label+" · "+mapText(points[index].entries.length+"건",points[index].entries.length+" visits");
-    if(fromPin) firstMatch?.scrollIntoView({block:"nearest",inline:"nearest"});
+    if(fromPin) firstMatch?.classList.add("site-selected");
   }});
   clearSelection.addEventListener("click",()=>{
     const previouslySelected=screen.querySelector('[data-map-pin][aria-pressed="true"]');
@@ -1583,6 +1587,7 @@ function fieldMap() {
   }));
 }
 function render() {
+  screen.classList.remove("dashboard-screen");
   disposeFieldMap?.();
   disposeFieldMap=undefined;
   if(!canOpen(page)) page=Object.keys(titles).find(screen=>canOpen(screen))||"";
@@ -1898,6 +1903,7 @@ function icon(name){return '<svg viewBox="0 0 24 24" width="20" height="20" fill
 function ui(ko,en){return language==='en'?en:ko;}
 function navigateTo(target){if(!canOpen(target))return;page=target;rangeSelection=undefined;hideCalendarMenu();render();document.body.classList.remove('menu-open');document.querySelector('.mobile-menu').setAttribute('aria-expanded','false');}
 function dashboard(){
+  screen.classList.add("dashboard-screen");
   const report=weeklyDashboard(week),engineers=report.byPerson.filter(p=>p.engineer==='예');
   const assigned=engineers.reduce((s,p)=>s+p.hours,0),capacity=engineers.reduce((s,p)=>s+p.available,0),load=capacity?Math.round(assigned/capacity*100):0;
   const pending=state.changes.filter(c=>c.status!=='완료'),overdue=pending.filter(c=>c.due<today()),todays=slotsInRange(today(),addDays(today(),1)).filter(s=>report.byPerson.some(p=>p.id===s.person)).sort((a,b)=>a.time.localeCompare(b.time));

@@ -1,0 +1,20 @@
+/* Pretendard v1.3.9. See pretendard-license.txt (SIL OFL 1.1). */
+@font-face {
+  font-family: 'Pretendard Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./PretendardVariable.woff2') format('woff2');
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea,
+optgroup,
+option,
+body * {
+  font-family: 'Pretendard Variable', system-ui, sans-serif !important;
+}

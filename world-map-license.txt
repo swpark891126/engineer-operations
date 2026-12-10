@@ -1,0 +1,5 @@
+World map data derived from Natural Earth Admin-0 1:110m, via world-atlas v2.
+Data source: https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json
+Source repository: https://github.com/topojson/world-atlas
+Natural Earth data are public domain: https://www.naturalearthdata.com/about/terms-of-use/
+Only geometry and country labels are retained. WGS84 coordinates decoded from TopoJSON and rounded to 5 decimals.
