@@ -79,3 +79,6 @@ body{letter-spacing:-.012em;-webkit-font-smoothing:antialiased}.side{background:
 .viewer-preview-link{display:inline-flex;align-items:center;padding:8px 12px;border:1px solid #e1e8e5;border-radius:7px;color:#14524f;text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap}
 .capacity-edit-link{color:#14524f;background:#fff;border:1px solid #edf1ef!important;padding:5px 7px;text-align:left;white-space:normal}
 .capacity-table-wrap{max-height:390px;overflow:auto;margin:12px 0}.capacity-date-table input{width:100px;min-height:32px}.capacity-date-table th,.capacity-date-table td{vertical-align:middle;white-space:nowrap}.capacity-date-table button{padding:6px 9px}.capacity-excluded{color:#8c999f}.capacity-excluded input{background:#f6f8f7}.capacity-controls{margin-top:12px}.capacity-summary{font-size:14px;font-weight:700;color:#14524f}
+
+/* v2.4.1 compact, fully visible daily-capacity table */
+.capacity-date-table{min-width:0!important;width:100%;table-layout:auto}.capacity-date-table th,.capacity-date-table td{padding:8px 6px;white-space:normal}.capacity-date-table input{width:84px}.capacity-date-table button{white-space:nowrap}#capacity-error[hidden]{display:none}
