@@ -149,3 +149,26 @@ body{letter-spacing:-.012em;-webkit-font-smoothing:antialiased}.side{background:
 .content #screen:has(table.calendar) table.data td.title-cell{font-size:13px;font-weight:600;color:var(--t-strong)}
 .content #screen:has(table.calendar) table.data td>button{font-size:12px;font-weight:600}
 @media(max-width:680px){.content #screen:has(table.calendar)>.heading h1{font-size:22px}.content #screen:has(table.calendar) .metrics>.metric>strong{font-size:26px}}
+
+/* v2.4.7 Other screens type scale (same as dashboard: 24 / 32 / 18 / 15 / 13 / 12 / 11) */
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)){--t-strong:#1f2d33;--t-body:#3d4b51;--t-sub:#6b7a80;--t-faint:#98a4a9;--t-num:#14524f}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar))>.heading h1{font-size:24px;font-weight:800;line-height:1.3;color:var(--t-strong)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar))>.heading p{font-size:12px;font-weight:400;line-height:1.5;color:var(--t-sub)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .controls>button,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .controls>a{font-size:12px;font-weight:600}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .view-toggle button{font-size:12px;font-weight:500;color:var(--t-sub)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .view-toggle [aria-pressed=true]{font-weight:700;color:var(--t-num)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .panel h2,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .panel>summary,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) details.panel>summary{font-size:15px;font-weight:700;line-height:1.3;color:var(--t-strong)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .panel h3{font-size:13px;font-weight:600;line-height:1.35;color:var(--t-strong)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .toolbar small,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .toolbar label,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .panel>div>small,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .panel>small{font-size:12px;font-weight:400;color:var(--t-sub)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .panel>p,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .panel p.muted,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .footnote,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .registry-note,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .panel p.empty{font-size:12px;font-weight:400;line-height:1.6;color:var(--t-sub)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .notice-body{font-size:12px;font-weight:400;line-height:1.6;color:var(--t-body)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .notice-meta,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .notice-meta span{font-size:12px;font-weight:400;color:var(--t-sub)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .pill,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .pill.gray,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .pill.warn,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .notice-pinned{font-size:11px;font-weight:600}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) table.data th{font-size:12px;font-weight:600;color:var(--t-sub)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) table.data td{font-size:12px;font-weight:400;color:var(--t-body)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) table.data td.title-cell{font-size:13px;font-weight:600;color:var(--t-strong)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) table.data td>button{font-size:12px;font-weight:600}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) table.data td small,.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .account-subtitle{font-size:11px;font-weight:400;color:var(--t-faint)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) label.permission span{font-size:12px;font-weight:400;color:var(--t-body)}
+.content #screen:not(.dashboard-screen):not(:has(table.calendar)) .world-controls button{font-size:12px;font-weight:600}
+@media(max-width:680px){.content #screen:not(.dashboard-screen):not(:has(table.calendar))>.heading h1{font-size:22px}}
