@@ -185,3 +185,10 @@ body{letter-spacing:-.012em;-webkit-font-smoothing:antialiased}.side{background:
 .holiday-form .field{margin:0;align-self:end}.holiday-form select,.holiday-form input{height:38px;box-sizing:border-box}.holiday-form button{min-height:34px;white-space:nowrap}
 .country-inline{min-height:30px;font-size:12px;padding:3px 6px;max-width:150px}
 @media(max-width:760px){.holiday-form{grid-template-columns:1fr}}
+
+/* v2.4.11 Sidebar country filter, Language label */
+.side-country{margin:-4px 8px 0;display:flex;flex-direction:column;gap:6px}
+.side-country label{font-size:11px;font-weight:600;color:#6b7a80;letter-spacing:0}
+.side-country-select{width:100%;height:36px;padding:0 10px;border:1px solid #d9e2df;border-radius:6px;background:#fff;color:#1f2d33;font-size:13px;font-weight:600}
+.side-country-select:disabled{opacity:1;color:#14524f;background:#f4f7f6;cursor:not-allowed}
+.language-label{font-size:11px;font-weight:600;color:#6b7a80;margin-right:-4px;white-space:nowrap}
