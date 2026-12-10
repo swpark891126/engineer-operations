@@ -82,3 +82,7 @@ body{letter-spacing:-.012em;-webkit-font-smoothing:antialiased}.side{background:
 
 /* v2.4.1 compact, fully visible daily-capacity table */
 .capacity-date-table{min-width:0!important;width:100%;table-layout:auto}.capacity-date-table th,.capacity-date-table td{padding:8px 6px;white-space:normal}.capacity-date-table input{width:84px}.capacity-date-table button{white-space:nowrap}#capacity-error[hidden]{display:none}
+
+/* Dashboard number readability */
+.dashboard-screen .dash-metric strong{font-size:36px;line-height:1.12}
+.dashboard-screen .activity-row .pill.gray{font-size:16px;font-weight:700;line-height:1.2;padding:5px 10px}
