@@ -25,3 +25,13 @@ html,body,.shell,.workspace,.content,.side,.topline{background:#fff}.topline{bac
 .help-block,.help-block.warning,.access-notice,.report-copy,.data button,.camera-file,.site-map-picker,.coordinate-info,.calendar-menu{background:#fff}.help-block,.help-block.warning,.access-notice{border:1px solid #e1e8e5}.field-map-results tr.site-selected td,.field-map-results tr.site-dimmed td{background:#fff}.field-map-results tr.site-selected td{border-color:#14524f}
 input,select,textarea{background:#fff}.bar,.chart-track{background:#fff}.bar{border:1px solid #e1e8e5}.bar b{margin-top:-1px;height:4px}.chart-bar{background:#98b5b0}.chart-bar.is-today{background:#14524f}
 @media(max-width:680px){.side{background:#fff}}
+
+/* v1.3: flat, borderless decorative surfaces */
+.shell *,.calendar-menu,.toast,dialog,dialog *{box-shadow:none!important;text-shadow:none!important}.topline{backdrop-filter:none}.weekly-chart{background-image:none;border-bottom-color:transparent}
+.metric,.metric.bad,.panel,.dash-metric.red,.dashboard-grid>.panel,.metric-icon,.dash-metric .metric-icon,.change-bullet,.change-bullet.late,.notice-icon,.avatar,.chart-summary>div,.attention.red,.attention.amber,.time-chip,.pill,.pill.gray,.pill.warn,.dashboard-notice>.pill,.notice-pinned,.nav-count{border-color:transparent!important}
+.side,.topline,.workspace-label{border-color:transparent}.nav button:hover,.nav button[aria-current=page]{box-shadow:none!important;background:#fff}.nav button[aria-current=page]{color:#14524f;font-weight:800}.nav button[aria-current=page] svg{stroke-width:2}
+.workload-row,.activity-row,.dashboard-notice,.notice-card{border-color:transparent}.view-toggle{border-color:transparent}.view-toggle [aria-pressed=true]{box-shadow:none!important;font-weight:800;color:#14524f}
+.slot,.slot.train,.slot.internal,.slot.contract,.slot.before,.slot.after,.slot.trip,.absence-chip{border-color:transparent!important;border-left-color:transparent!important}.calendar th.selected-day,.calendar td.selected-day{box-shadow:none!important;background:#fff!important}.calendar th.selected-day button{color:#14524f;font-weight:800}
+.calendar th,.calendar td,.data th,.data td{border-color:#f2f4f3}.week-grid .staff-group-heading th,.week-grid .office-group .staff-group-heading th{border-bottom:1px solid #f2f4f3}.bar{border:0;overflow:visible}.bar b{margin-top:0;height:3px}
+.help-block,.help-block.warning,.access-notice,.quick-search kbd{border-color:transparent}.calendar-menu,dialog{border-color:#edf1ef}dialog::backdrop{backdrop-filter:none;background:#00000014}.coordinate-pin{box-shadow:none!important}
+button:not(.primary){border-color:#edf1ef}input,select,textarea{border-color:#e9eeeb}.field-map-results tr.site-selected td{border-color:#c5d7d0}
