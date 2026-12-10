@@ -1242,8 +1242,30 @@ let fieldMapMode="week",fieldMapRange,fieldMapAnchor="";
 let fieldMapScale="regional";
 let fieldMapSample=false,fieldMapSavedFilters;
 let fieldMapSource=(state.fieldReports||[]).length?'reported':'example';
-const worldExampleEngineers=[{id:'example-sangwon',nameKo:'Sangwon',nameEn:'Sangwon'}];
-function worldExampleSlots(){return [{id:'example-pangyo',person:'example-sangwon',date:today(),endDate:today(),time:'09:00',hours:8,name:mapText('판교 예시 위치','Pangyo example location'),type:mapText('예시','Example'),site:mapText('판교 (예시)','Pangyo (example)'),mapLabel:mapText('판교 (예시)','Pangyo (example)'),latitude:37.4000,longitude:127.1000,isExample:true}];}
+const worldExampleEngineers=[
+  {id:'example-sangwon',nameKo:'Sangwon',nameEn:'Sangwon'},
+  {id:'example-khalid',nameKo:'칼리드 알 오타이비',nameEn:'Khalid Al Otaibi'},
+  {id:'example-ahmed',nameKo:'아흐메드 알 만수리',nameEn:'Ahmed Al Mansoori'},
+  {id:'example-yousef',nameKo:'유세프 알 쿠와리',nameEn:'Yousef Al Kuwari'},
+  {id:'example-lukas',nameKo:'루카스 베버',nameEn:'Lukas Weber'},
+  {id:'example-sophie',nameKo:'소피 더프리스',nameEn:'Sophie de Vries'},
+  {id:'example-marco',nameKo:'마르코 로시',nameEn:'Marco Rossi'},
+  {id:'example-james',nameKo:'제임스 카터',nameEn:'James Carter'},
+  {id:'example-emily',nameKo:'에밀리 브룩스',nameEn:'Emily Brooks'}
+];
+// Approximate city centers. People, plants and projects are fictional examples.
+const worldExampleSites=[
+  ['example-pangyo','example-sangwon',0,1,'09:00','Before Service',['판교','Pangyo'],['판교 (예시)','Pangyo (example)'],['정기 점검','Routine inspection'],'',['',''],0,37.4000,127.1000],
+  ['example-riyadh','example-khalid',0,3,'08:00','계약',['리야드','Riyadh'],['리야드 가스 압축 설비 (예시)','Riyadh gas compression plant (example)'],['압축기 시운전','Compressor commissioning'],'EX-SA-01',['리야드 압축기 교체','Riyadh compressor replacement'],3,24.7136,46.6753],
+  ['example-ruwais','example-ahmed',1,2,'07:30','AS',['루와이스','Ruwais'],['루와이스 정유 공장 (예시)','Ruwais refinery (example)'],['진동 이상 조치','Vibration issue repair'],'EX-AE-02',['루와이스 유지보수','Ruwais maintenance'],2,24.1103,52.7306],
+  ['example-doha','example-yousef',0,2,'09:00','Before Service',['도하','Doha'],['도하 LNG 기지 (예시)','Doha LNG terminal (example)'],['설치 전 점검','Pre-installation inspection'],'EX-QA-01',['도하 LNG 증설','Doha LNG expansion'],4,25.2854,51.5310],
+  ['example-hamburg','example-lukas',0,2,'08:00','계약',['함부르크','Hamburg'],['함부르크 화학 공장 (예시)','Hamburg chemical plant (example)'],['공기압축기 설치','Air compressor installation'],'EX-DE-01',['함부르크 설비 교체','Hamburg equipment replacement'],2,53.5511,9.9937],
+  ['example-rotterdam','example-sophie',1,1,'09:30','AS',['로테르담','Rotterdam'],['로테르담 항만 설비 (예시)','Rotterdam port facility (example)'],['긴급 고장 수리','Emergency repair'],'EX-NL-01',['로테르담 서비스 계약','Rotterdam service contract'],1,51.9244,4.4777],
+  ['example-milan','example-marco',0,3,'08:30','Before Service',['밀라노','Milan'],['밀라노 발전소 (예시)','Milan power plant (example)'],['예방 정비','Preventive maintenance'],'EX-IT-01',['밀라노 정기 정비','Milan scheduled maintenance'],3,45.4642,9.1900],
+  ['example-houston','example-james',0,4,'07:00','계약',['휴스턴','Houston'],['휴스턴 석유화학 단지 (예시)','Houston petrochemical complex (example)'],['압축기 패키지 시운전','Compressor package commissioning'],'EX-US-01',['휴스턴 신규 설치','Houston new installation'],5,29.7604,-95.3698],
+  ['example-batonrouge','example-emily',2,2,'08:00','AS',['배턴루지','Baton Rouge'],['배턴루지 정유 공장 (예시)','Baton Rouge refinery (example)'],['오일 누유 점검','Oil leak inspection'],'EX-US-02',['배턴루지 유지보수','Baton Rouge maintenance'],2,30.4515,-91.1871]
+];
+function worldExampleSlots(){return worldExampleSites.map(([id,person,offset,days,time,type,city,site,task,code,project,count,latitude,longitude])=>({id,person,date:addDays(today(),offset),endDate:addDays(today(),offset+days-1),time,hours:8,type,name:mapText(...task),site:mapText(...site),mapLabel:mapText(...city),projectCode:code,projectName:project[0]?mapText(...project):'',compressorCount:count||null,latitude,longitude,isExample:true}));}
 
 let disposeFieldMap,disposePickerMap;
 
@@ -1505,7 +1527,7 @@ function fieldMap() {
     const registeredDate=report.location?.capturedDate||(Number.isFinite(timestamp.getTime())?[timestamp.getFullYear(),String(timestamp.getMonth()+1).padStart(2,'0'),String(timestamp.getDate()).padStart(2,'0')].join('-'):report.date);
     return {...report,date:registeredDate,endDate:registeredDate,time:report.location?.captureTime||report.time||'',latitude:report.location?.latitude??null,longitude:report.location?.longitude??null,mapLabel:report.site||report.name,registeredLocation:report.location,reportSubmittedAt:report.submittedAt};
   }):fieldMapSample?gulfSampleSlots():state.slots;
-  let matches=fieldMapSource==='example'?sourceSlots:engineerMapSlots({start,end},engineers,fieldMapPerson,sourceSlots);
+  let matches=fieldMapSource==='example'?sourceSlots.filter(slot=>!fieldMapPerson||slot.person===fieldMapPerson):engineerMapSlots({start,end},engineers,fieldMapPerson,sourceSlots);
   if(fieldMapSource==='reported'){const recent=new Map();for(const report of matches){const previous=recent.get(report.person);const currentHas=!!coordinates(report.latitude,report.longitude),previousHas=!!previous&&!!coordinates(previous.latitude,previous.longitude);if(!previous||(currentHas&&!previousHas)||(currentHas===previousHas&&((report.registeredLocation?.capturedAt||report.reportSubmittedAt||'')>(previous.registeredLocation?.capturedAt||previous.reportSubmittedAt||'')||((report.registeredLocation?.capturedAt||'')===(previous.registeredLocation?.capturedAt||'')&&(report.reportSubmittedAt||'')>(previous.reportSubmittedAt||'')))))recent.set(report.person,report);}matches=[...recent.values()].sort((a,b)=>personName(state.people.find(p=>p.id===a.person)).localeCompare(personName(state.people.find(p=>p.id===b.person))));}
 
   const groups=new Map();
@@ -1546,10 +1568,10 @@ function fieldMap() {
   const scaleButtons=[["regional",mapText("중동 전체","Regional overview")],["gulf",mapText("걸프 확대","Gulf detail")]]
     .map(([scale,label])=>'<button type="button" data-map-scale="'+scale+'" aria-pressed="'+(fieldMapScale===scale)+'">'+label+'</button>').join("");
   const demoButton=fieldMapSample?mapText("실제 일정 보기","View scheduled sites"):mapText("중동 샘플 보기","View Middle East samples");
-  const description=fieldMapSource==='example'?mapText('세계지도에 표시한 Sangwon · 판교 예시입니다. 실제 등록 위치가 아닙니다.','Sangwon · Pangyo sample on the world map, not an actual captured position.'):fieldMapSource==='reported'
+  const description=fieldMapSource==='example'?mapText('세계지도에 표시한 예시 인원 9명(한국 · 중동 · 유럽 · 미국)입니다. 실제 등록 위치가 아닙니다.','Nine example engineers on the world map (Korea, Middle East, Europe, US). Not actual captured positions.'):fieldMapSource==='reported'
     ?mapText('선택 기간 내 등록자별 최근 등록 위치입니다. 위치는 등록 시 1회 수집하며 실시간 위치가 아닙니다.','Latest registration per staff member within the selected period. Captured once, not live tracking.')
     :fieldMapSample?mapText('샘플 데이터 · UAE와 사우디아라비아의 가상 방문 일정입니다.','Sample data · Fictional visits in UAE and Saudi Arabia.'):mapText('선택한 기간의 엔지니어 방문 예정 현장입니다.','Engineers’ scheduled sites for the selected period.');
-  const sourceButtons='<div class="view-toggle" role="group" aria-label="'+mapText('표시 위치','Location source')+'">'+[['example',mapText('Sangwon 예시','Sangwon example')],['scheduled',mapText('예정 현장','Scheduled sites')],['reported',mapText('등록 위치','Reported locations')]].map(([value,label])=>'<button type="button" data-map-source="'+value+'" aria-pressed="'+(fieldMapSource===value)+'">'+label+'</button>').join('')+'</div>';
+  const sourceButtons='<div class="view-toggle" role="group" aria-label="'+mapText('표시 위치','Location source')+'">'+[['example',mapText('세계 예시','World examples')],['scheduled',mapText('예정 현장','Scheduled sites')],['reported',mapText('등록 위치','Reported locations')]].map(([value,label])=>'<button type="button" data-map-source="'+value+'" aria-pressed="'+(fieldMapSource===value)+'">'+label+'</button>').join('')+'</div>';
   screen.innerHTML=heading(title,description,'<a class="mobile-link" href="./mobile.html">'+mapText('모바일 현장 등록','Mobile field registration')+'</a>')
     +'<div class="map-source-toolbar">'+sourceButtons+'</div>'
     +'<div class="panel"><div class="field-map-toolbar '+(fieldMapSource==='example'?'world-example-toolbar':'')+'">'
