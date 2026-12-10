@@ -69,3 +69,7 @@ body{letter-spacing:-.012em;-webkit-font-smoothing:antialiased}.side{background:
 .dashboard-screen .metrics.five>.metric{min-height:88px;padding:12px 18px}.dashboard-screen .dash-metric .metric-icon{top:12px}.dashboard-screen .dash-metric strong{margin-top:10px}.dashboard-grid>.panel{padding-top:13px;padding-bottom:13px}.dashboard-grid .toolbar{margin-bottom:12px}.weekly-chart{margin-top:10px;margin-bottom:12px}.activity-row{padding:5px 0;min-height:37px}.workload-row{padding:4px 0}.dashboard-grid .workload-row .avatar{display:none}.dashboard-screen .attention-strip{margin-bottom:15px}@media(max-width:680px){.dashboard-screen .metrics.five>.metric{min-height:86px;padding:12px 13px}.dashboard-screen .dash-metric .metric-icon{top:12px}.dashboard-grid .toolbar{margin-bottom:11px}.weekly-chart{margin-top:9px}}
 
 .report-photo-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}.report-photo-actions small{font-size:10px;color:#8b9f91}.report-nameplate-image{display:block;width:100%;max-height:65vh;object-fit:contain;margin:8px 0 14px;border-radius:7px}
+/* v2.3.1: dashboard spacing and plain schedule names */
+.dashboard-screen .metrics.five>.metric{min-height:100px}
+.dashboard-screen .dash-metric strong{margin-top:22px}
+.dashboard-screen .weekly-chart{margin-top:26px}
