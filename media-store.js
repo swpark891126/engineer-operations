@@ -3,7 +3,8 @@
   'use strict';
   const DB_NAME = 'power-desk-media-v1';
   const STORE = 'photos';
-  const MAX_BYTES = 15 * 1024 * 1024;
+  const cloudMode=root.PowerDeskCloud?.enabled===true;
+  const MAX_BYTES = (cloudMode?5:15) * 1024 * 1024;
   function fail(code, message, cause) {
     const error = new Error(message);
     error.name = code;
@@ -77,7 +78,7 @@
   }
   async function prepare(file) {
     if (!(file instanceof Blob) || !file.size) throw fail('InvalidImage', 'Choose a readable image file.');
-    if (file.size > MAX_BYTES) throw fail('ImageTooLarge', 'Photo exceeds the 15 MB limit.');
+    if (file.size > MAX_BYTES) throw fail('ImageTooLarge', 'Photo exceeds the ' + (cloudMode?5:15) + ' MB limit.');
     if (file.type && !file.type.startsWith('image/')) throw fail('InvalidImage', 'Choose an image, not a document or video.');
     let image;
     let objectURL;
@@ -134,18 +135,21 @@
     if (!(blob instanceof Blob) || !blob.size || !blob.type.startsWith('image/')) {
       throw fail('InvalidImage', 'A nonempty image Blob is required.');
     }
-    if (blob.size > MAX_BYTES) throw fail('ImageTooLarge', 'Photo exceeds the 15 MB limit.');
+    if (blob.size > MAX_BYTES) throw fail('ImageTooLarge', 'Photo exceeds the ' + (cloudMode?5:15) + ' MB limit.');
     if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) throw fail('InvalidMetadata', 'Photo metadata must be an object.');
+    if(cloudMode){if(!['image/jpeg','image/png','image/webp'].includes(blob.type))throw fail('InvalidImage','JPEG, PNG, WebP 사진만 저장할 수 있습니다.');if(!metadata.personId||!metadata.slotId)throw fail('InvalidMetadata','사진을 저장할 본인과 일정 번호가 필요합니다.');const url='/api/media/'+encodeURIComponent(id)+'?personId='+encodeURIComponent(metadata.personId)+'&slotId='+encodeURIComponent(metadata.slotId);const response=await root.PowerDeskCloud.request(url,{method:'PUT',headers:{'Content-Type':blob.type},body:blob});return await response.json();}
     const record = { ...metadata, id, blob };
     await transaction('readwrite', store => store.put(record));
   }
   async function get(id) {
     checkId(id);
+    if(cloudMode){const response=await root.PowerDeskCloud.request('/api/media/'+encodeURIComponent(id));return {id,blob:await response.blob()};}
     const record = await transaction('readonly', store => store.get(id));
     return record || null;
   }
   async function remove(id) {
     checkId(id);
+    if(cloudMode){await root.PowerDeskCloud.request('/api/media/'+encodeURIComponent(id),{method:'DELETE'});return;}
     await transaction('readwrite', store => store.delete(id));
   }
   root.PowerDeskMedia = Object.freeze({ prepare, save, get, remove });
