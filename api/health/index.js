@@ -1,0 +1,1 @@
+'use strict';module.exports=async function(context){context.res={status:200,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'},body:{status:'ok'}};}; // Liveness only, not SQL connectivity or end-to-end readiness.
