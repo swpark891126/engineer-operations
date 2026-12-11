@@ -23,7 +23,7 @@ BEGIN
   SourceName nvarchar(256) NOT NULL,
   SourceDate date NOT NULL,
   ImportedAt datetime2 NOT NULL CONSTRAINT DF_DirectoryMeta_ImportedAt DEFAULT SYSUTCDATETIME(),
-  RowCount int NOT NULL CONSTRAINT CK_DirectoryMeta_RowCount CHECK (RowCount>=0),
+  [RowCount] int NOT NULL CONSTRAINT CK_DirectoryMeta_RowCount CHECK ([RowCount]>=0),
   CONSTRAINT CK_DirectoryMeta_BuildKey CHECK (LEN(BuildKey)>0),
   CONSTRAINT CK_DirectoryMeta_SourceName CHECK (LEN(SourceName)>0)
  );

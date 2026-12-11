@@ -5,7 +5,7 @@ async function transaction(fn){const tx=new sql.Transaction(await pool());await 
 function request(tx){return new sql.Request(tx);}
 async function initialize(identity){const cur=await S.getState(identity);D.requireAdmin(cur.me);}
 async function lockedState(tx,identity){const result=await request(tx).query('SELECT StateJson,Version FROM dbo.PowerDeskState WITH (UPDLOCK,HOLDLOCK) WHERE Id=1');const row=result.recordset[0];if(!row)P.fail(503,'STORAGE_UNAVAILABLE');const state=JSON.parse(row.StateJson);const me=D.requireAdmin(P.identify(state,identity));return {state,version:row.Version,me};}
-async function metadata(tx){const result=await request(tx).query('SELECT BuildKey,SourceName,CONVERT(varchar(10),SourceDate,23) AS SourceDate,ImportedAt,RowCount FROM dbo.DirectoryMeta WITH (HOLDLOCK) WHERE Id=1');const row=result.recordset[0];if(!row)P.fail(503,'DIRECTORY_NOT_READY');return row;}
+async function metadata(tx){const result=await request(tx).query('SELECT BuildKey,SourceName,CONVERT(varchar(10),SourceDate,23) AS SourceDate,ImportedAt,[RowCount] FROM dbo.DirectoryMeta WITH (HOLDLOCK) WHERE Id=1');const row=result.recordset[0];if(!row)P.fail(503,'DIRECTORY_NOT_READY');return row;}
 function source(row){return {name:row.SourceName,date:row.SourceDate,importedAt:new Date(row.ImportedAt).toISOString(),buildKey:row.BuildKey,total:row.RowCount};}
 async function search(identity,query){await initialize(identity);return transaction(async tx=>{
  const cur=await lockedState(tx,identity);const meta=await metadata(tx);
