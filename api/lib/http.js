@@ -1,0 +1,4 @@
+'use strict';const P=require('./policy');const base={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Type':'application/json; charset=utf-8'};
+function response(context,status,body,headers={}){context.res={status,headers:{...base,...headers},body};}
+async function run(context,req,fn){try{const identity=P.principal(req.headers,process.env);if(['PUT','DELETE'].includes(req.method)){const origin=req.headers?.origin;if(origin){let host;try{host=new URL(origin).host;}catch{P.fail(403,'ORIGIN_FORBIDDEN');}const expected=process.env.PUBLIC_APP_HOST;if(!expected||host.toLowerCase()!==expected.toLowerCase())P.fail(403,'ORIGIN_FORBIDDEN');}}await fn(identity);}catch(e){response(context,e instanceof P.PolicyError?e.status:503,{error:e instanceof P.PolicyError?e.code:'SERVICE_UNAVAILABLE'});}}
+module.exports={run,response};
