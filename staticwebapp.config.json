@@ -54,16 +54,10 @@
     {
       "route": "/*",
       "allowedRoles": [
-        "authenticated"
+        "anonymous"
       ]
     }
   ],
-  "responseOverrides": {
-    "401": {
-      "redirect": "/login.html",
-      "statusCode": 302
-    }
-  },
   "globalHeaders": {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
